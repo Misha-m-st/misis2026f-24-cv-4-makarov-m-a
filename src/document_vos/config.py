@@ -24,6 +24,7 @@ DEFAULTS = {
     "datasets": {"selected": DATASETS, "roots": {}},
     "samples": {"dataset": "smartdoc2015", "count": 1, "catalog": None},
     "model": "finetuned",
+    "leakage": {"audit": None, "decisions": None, "protocol": None, "sscd_weights": None},
     "preparation": {"seed": 42, "val_fraction": 0.2, "seq_length": 8},
     "training": {
         "batch_size": 2,
@@ -179,6 +180,11 @@ def load(path: Path | None = None) -> dict:
         for key, val in cfg["datasets"]["roots"].items()
     }
     cfg["sam"]["weights"] = str((base / Path(cfg["sam"]["weights"]).expanduser()).resolve())
+    for key, value in cfg["leakage"].items():
+        if value is not None:
+            if not isinstance(value, str) or not value.strip():
+                raise PipelineError(f"leakage.{key}: путь или null")
+            cfg["leakage"][key] = str((base / Path(value).expanduser()).resolve())
     if cfg["samples"]["catalog"] is not None:
         val = cfg["samples"]["catalog"]
         if not isinstance(val, str):

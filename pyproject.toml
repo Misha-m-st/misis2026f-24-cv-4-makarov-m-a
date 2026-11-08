@@ -47,7 +47,7 @@ allow-direct-references = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["official: загрузка синтетических данных официальным Cutie (без весов/GPU)"]
+markers = ["official: загрузка синтетических данных официальным Cutie (без весов/GPU)", "sscd: explicit local model/corpus integration"]
 
 [tool.ruff]
 line-length = 100

@@ -10,8 +10,7 @@ from omegaconf import OmegaConf
 
 from document_vos.cutie import CUTIE_REVISION, check_checkout, compose_official, local_weights
 from document_vos.cutie.training_progress import run_with_progress
-from document_vos.data.export import validate_export
-from document_vos.data.split import verify_training_split
+from document_vos.data.export import validate_export, verify_export_admission
 from document_vos.io import (
     PipelineError,
     digest,
@@ -156,11 +155,7 @@ def train(
         raise PipelineError("DataLoader workers должен быть >= 0")
     root, weights, export = check_checkout(root), local_weights(weights), export.resolve()
     metadata = read_json(export / "export.json")
-    verify_training_split(Path(metadata["train_manifest"]), Path(metadata["split_dir"]))
-    if sha256(Path(metadata["train_manifest"])) != metadata["manifest_sha256"]:
-        raise PipelineError("Train-манифест изменён после экспорта")
-    if sha256(Path(metadata["split_dir"]) / "split.json") != metadata["split_sha256"]:
-        raise PipelineError("Split изменён после экспорта")
+    audit_receipt = verify_export_admission(export)
     validate_export(
         export,
         options.get("seq_length", TRAIN_DEFAULTS["seq_length"]),
@@ -189,6 +184,7 @@ def train(
     OmegaConf.save(OmegaConf.create(cfg), config_path / "train.yaml")
     plan = {
         "status": "PLANNED",
+        "leakage_audit": audit_receipt,
         "cutie_revision": CUTIE_REVISION,
         "seed": seed,
         "weights_sha256": sha256(weights),

@@ -67,7 +67,7 @@ def main(argv=None):
                 )
             )
         save_manifest(output / "manifest.jsonl", rows)
-        split_manifest(output / "manifest.jsonl", output / "split")
+        split_manifest(output / "manifest.jsonl", output / "split", policy="strict-template-v1")
         export_training(
             output / "split" / "train.jsonl",
             output / "split",

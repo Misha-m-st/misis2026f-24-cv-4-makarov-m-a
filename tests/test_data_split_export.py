@@ -16,8 +16,8 @@ def test_split_reproducible_and_cross_dataset_connected(tmp_path, sequences):
     path = tmp_path / "m.jsonl"
     save_manifest(path, sequences)
     assert len(components(sequences)) == 5
-    a = split_manifest(path, tmp_path / "s1")
-    b = split_manifest(path, tmp_path / "s2")
+    a = split_manifest(path, tmp_path / "s1", policy="strict-template-v1")
+    b = split_manifest(path, tmp_path / "s2", policy="strict-template-v1")
     assert a == b
     train = load_manifest(tmp_path / "s1/train.jsonl")
     val = load_manifest(tmp_path / "s1/validation.jsonl")
@@ -31,7 +31,7 @@ def test_previous_split_preserved_and_conflicting_relationship_rejected(
     tmp_path, manifest, sequences
 ):
     old = tmp_path / "old"
-    split_manifest(manifest, old)
+    split_manifest(manifest, old, policy="strict-template-v1")
     # Дополнительный документ связан с существующим; назначение обязано сохраниться.
     extra = deepcopy(sequences[0])
     extra.video = "additional"
@@ -41,7 +41,7 @@ def test_previous_split_preserved_and_conflicting_relationship_rejected(
         f.path = str(path)
     extended = tmp_path / "extended.jsonl"
     save_manifest(extended, sequences + [extra])
-    split_manifest(extended, tmp_path / "new", previous=old)
+    split_manifest(extended, tmp_path / "new", previous=old, policy="strict-template-v1")
     for label in ["train", "validation"]:
         assert {s.key for s in load_manifest(old / f"{label}.jsonl")} <= {
             s.key for s in load_manifest(tmp_path / "new" / f"{label}.jsonl")
@@ -53,7 +53,7 @@ def test_previous_split_preserved_and_conflicting_relationship_rejected(
     conflicting = tmp_path / "conflict.jsonl"
     save_manifest(conflicting, sequences + [bridge])
     with pytest.raises(PipelineError, match="объединила"):
-        split_manifest(conflicting, tmp_path / "rejected", previous=old)
+        split_manifest(conflicting, tmp_path / "rejected", previous=old, policy="strict-template-v1")
 
 
 def test_export_only_gt_and_train(tmp_path, manifest, sequences):
@@ -61,7 +61,7 @@ def test_export_only_gt_and_train(tmp_path, manifest, sequences):
     path = tmp_path / "missing.jsonl"
     save_manifest(path, sequences)
     split = tmp_path / "split"
-    split_manifest(path, split)
+    split_manifest(path, split, policy="strict-template-v1")
     out = tmp_path / "export"
     stats = export_training(split / "train.jsonl", split, out)
     assert stats["frames"] >= 3

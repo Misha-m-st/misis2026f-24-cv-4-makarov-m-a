@@ -34,7 +34,7 @@ def test_official_vos_merge_dataset(official, manifest, tmp_path):
     from cutie.dataset.vos_dataset import VOSMergeTrainDataset
 
     split = tmp_path / "split"
-    split_manifest(manifest, split)
+    split_manifest(manifest, split, policy="strict-template-v1")
     exported = tmp_path / "training"
     export_training(split / "train.jsonl", split, exported)
     cfg = {
@@ -86,7 +86,7 @@ def test_official_no_download_and_strict_checkpoint(official, monkeypatch):
 @pytest.mark.official
 def test_official_training_hydra_preflight(official, manifest, tmp_path):
     split = tmp_path / "split"
-    split_manifest(manifest, split)
+    split_manifest(manifest, split, policy="strict-template-v1")
     exported = tmp_path / "training"
     export_training(split / "train.jsonl", split, exported)
     weights = tmp_path / "placeholder.pth"

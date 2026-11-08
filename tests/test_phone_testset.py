@@ -119,6 +119,12 @@ def phone_set(tmp_path, videos):
 
 
 def fake_cutie(monkeypatch):
+    import hashlib
+
+    import document_vos.setup as setup
+
+    monkeypatch.setattr(setup, "models", lambda: {"models": {"baseline": {
+        "sha256": hashlib.sha256(b"synthetic").hexdigest()}}})
     import document_vos.cutie.inference as module
 
     monkeypatch.setattr(module, "check_checkout", lambda p: p)

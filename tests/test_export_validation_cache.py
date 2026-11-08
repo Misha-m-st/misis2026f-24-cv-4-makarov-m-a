@@ -9,7 +9,7 @@ from document_vos.io import PipelineError
 
 def test_export_cache_reuses_only_unchanged_verified_files(tmp_path, manifest, monkeypatch):
     split = tmp_path / "split"
-    split_manifest(manifest, split)
+    split_manifest(manifest, split, policy="strict-template-v1")
     root = tmp_path / "export"
     expected = module.export_training(split / "train.jsonl", split, root, workers=1)
     original = module._validate_export_frame

@@ -57,7 +57,7 @@ def test_prepare_split_export_have_no_full_validation(tmp_path, sequences, monke
     )
     assert result["validation"] == "structural"
     split = tmp_path / "split"
-    split_manifest(manifest, split)
+    split_manifest(manifest, split, policy="strict-template-v1")
     # Запись новых масок нужна; повторный validate_export после записи не нужен.
     monkeypatch.setattr("document_vos.data.export.validate_export", forbidden)
     assert export_training(split / "train.jsonl", split, tmp_path / "export")["frames"] > 0

@@ -9,10 +9,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from document_vos.data.validation_cache import ValidationCache, file_signature, frame_signature
 from document_vos.geometry import quad_mask, validate_quad
 from document_vos.io import PipelineError, digest, read_jsonl, sha256, write_jsonl
 from document_vos.parallel import DEFAULT_WORKERS, Progress, check_workers, ordered_map
-from document_vos.data.validation_cache import ValidationCache, file_signature, frame_signature
 
 DATASETS = {
     "smartdoc2015",
@@ -146,13 +146,14 @@ def validate_data(
     refresh: bool = False,
     workers: int = DEFAULT_WORKERS,
     progress: bool = False,
+    allow_shared_paths: bool = False,
 ) -> dict:
     """По умолчанию только структура. Полная проверка явно включается через full.
 
     Дорогие задачи параллельны; кеш, поиск дублей и счётчики ведёт один родитель.
     """
     check_workers(workers)
-    stats = _validate_structure(sequences)
+    stats = _validate_structure(sequences, allow_shared_paths=allow_shared_paths)
     if not full:
         return stats
     stats.update(
@@ -211,7 +212,7 @@ def validate_data(
     return stats
 
 
-def _validate_structure(sequences: list[Sequence]) -> dict:
+def _validate_structure(sequences: list[Sequence], *, allow_shared_paths: bool = False) -> dict:
     keys, paths = set(), {}
     stats = {
         "videos": len(sequences),
@@ -278,7 +279,7 @@ def _validate_structure(sequences: list[Sequence]) -> dict:
             if not p.is_file():
                 raise PipelineError(f"{seq.key}/{f.id}: кадр не найден: {p}")
             resolved = str(p.resolve())
-            if resolved in paths:
+            if resolved in paths and not allow_shared_paths:
                 raise PipelineError(f"Один файл кадра включён повторно: {p}")
             paths[resolved] = seq.key
             mask = Path(f.mask) if f.mask else None

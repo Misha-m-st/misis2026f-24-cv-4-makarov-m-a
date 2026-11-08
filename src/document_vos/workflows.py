@@ -41,6 +41,10 @@ def inference(
     weights: Path | None = None,
     output: Path | None = None,
     seed: int = 42,
+    training_run: Path | None = None,
+    audit: Path | None = None,
+    decisions: Path | None = None,
+    allow_training_overlap: bool = False,
 ) -> dict:
     from document_vos.cutie import check_checkout
     from document_vos.cutie.inference import infer, snapshot_inputs
@@ -93,7 +97,19 @@ def inference(
             "inputs": snapshot_inputs(sequences),
             "selection": selection,
         }
+    source["allow_training_overlap"] = allow_training_overlap
     source.update(weights_sha256=sha256(model_weights), cutie_root=str(root))
+    if training_run:
+        source["training_run"] = {
+            "path": str(training_run.resolve()),
+            "plan_sha256": sha256(training_run / "plan.json"),
+            "result_sha256": sha256(training_run / "result.json"),
+        }
+    if audit:
+        source["evaluation_audit"] = {
+            "audit_sha256": sha256(audit / "audit.json"),
+            "decisions_sha256": sha256(decisions or audit / "decisions.json"),
+        }
     run = Run(path(cfg, "results"), "infer", cfg, source, output=output)
     with exclusive_lock(run.output / ".workflow.lock"):
         if sample:
@@ -126,6 +142,10 @@ def inference(
                 split_dir,
                 seed,
                 resolve_device(cfg["runtime"]["device"]),
+                training_run=training_run,
+                audit=audit,
+                decisions=decisions,
+                allow_training_overlap=allow_training_overlap,
                 **kwargs,
             ),
         )

@@ -5,7 +5,15 @@ import gzip
 from collections import defaultdict
 from pathlib import Path
 
-from document_vos.data import DATASETS, Frame, Sequence, natural_key, resolve_path, save_manifest, validate_data
+from document_vos.data import (
+    DATASETS,
+    Frame,
+    Sequence,
+    natural_key,
+    resolve_path,
+    save_manifest,
+    validate_data,
+)
 from document_vos.io import PipelineError, read_json, read_jsonl, sha256, write_json
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}

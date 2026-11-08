@@ -28,6 +28,9 @@ def main() -> None:
     if sha256(weights) != plan["weights_sha256"]:
         raise PipelineError("Начальные weights изменены после preflight")
     validate_training_config(cfg, Path(cfg["data"]["vos_datasets"]["base"]), weights)
+    from document_vos.data.export import verify_export_admission
+
+    verify_export_admission(Path(cfg["data"]["vos_datasets"]["base"]), plan)
     activate_checkout(root)
     disable_downloads_and_require_full_weights()
     from document_vos.runtime import install_loader_options

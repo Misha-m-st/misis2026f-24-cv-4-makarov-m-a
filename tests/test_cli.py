@@ -17,7 +17,7 @@ def test_cli_split_validate_export_report(tmp_path, manifest):
 
     assert '"frames": 24' in command("validate-data", "--manifest", manifest)
     split = tmp_path / "split"
-    command("split", "--manifest", manifest, "--output", split)
+    command("split", "--manifest", manifest, "--output", split, "--policy", "strict-template-v1")
     command(
         "export-training",
         "--manifest",

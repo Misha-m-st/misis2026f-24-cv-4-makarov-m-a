@@ -82,3 +82,10 @@ runtime:
   device: cuda
   min_free_bytes: 0
 # SAM3 необязателен. step: null размечает только первый кадр; число — разреженную сетку.
+
+# Новые поднаборы: аудит до split. Полный опубликованный рецепт — исторический.
+leakage:
+  audit: null  # каталог report-1 уже выполненного аудита
+  decisions: null  # отдельный файл решений после разбора
+  protocol: null  # закреплённый protocol.json
+  sscd_weights: null  # локальный SSCD TorchScript, проверяемый протоколом

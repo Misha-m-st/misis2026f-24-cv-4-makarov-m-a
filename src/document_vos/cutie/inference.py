@@ -100,6 +100,9 @@ def validate_scope(
         raise PipelineError("Инференс validation требует неизменённый validation-манифест")
     if any(s.dataset == "custom" for s in sequences):
         raise PipelineError("Custom-видео оцениваются отдельно от validation")
+    from document_vos.data.split import verify_training_split
+
+    verify_training_split(split_dir / "train.jsonl", split_dir)
     return sha256(split_dir / "split.json")
 
 
@@ -263,6 +266,9 @@ def infer(
     training_run: Path | None = None,
     *,
     input_dir: Path | None = None,
+    audit: Path | None = None,
+    decisions: Path | None = None,
+    allow_training_overlap: bool = False,
 ) -> dict:
     if output.exists():
         raise PipelineError(f"Каталог уже существует: {output}. Выберите новую версию результата.")
@@ -319,37 +325,13 @@ def infer(
         .current_runtime()
         .to_dict(),
     }
-    if training_run:
-        result = read_json(training_run / "result.json")
-        plan = read_json(training_run / "plan.json")
-        if (
-            result.get("status") != "COMPLETE"
-            or result["plan_sha256"] != sha256(training_run / "plan.json")
-            or metadata["weights_sha256"] not in result["saved_weights"].values()
-        ):
-            raise PipelineError("Finetuned weights не подтверждены завершённым training-run")
-        if scope == "validation" and plan["split_sha256"] != split_hash:
-            # Comparing historical weights on an extended split is safe only
-            # after validating their original training provenance and disjointness.
-            from document_vos.data.split import assert_disjoint, verify_training_split
+    from document_vos.provenance import weight_origin
 
-            export = Path(plan["config"]["data"]["vos_datasets"]["base"])
-            exported = read_json(export / "export.json")
-            trained = Path(exported["train_manifest"])
-            original_split = Path(exported["split_dir"])
-            verify_training_split(trained, original_split)
-            if (
-                sha256(trained) != plan["manifest_sha256"]
-                or sha256(original_split / "split.json") != plan["split_sha256"]
-            ):
-                raise PipelineError("Исходный train/split исторической модели изменён")
-            assert_disjoint(load_manifest(trained), sequences)
-        metadata["training"] = {
-            "initial_weights_sha256": plan["weights_sha256"],
-            "plan_sha256": result["plan_sha256"],
-            "result_sha256": sha256(training_run / "result.json"),
-            "split_sha256": plan["split_sha256"],
-        }
+    metadata["training"] = weight_origin(
+        weights, sequences, training_run=training_run, audit=audit, decisions=decisions,
+        allow_training_overlap=allow_training_overlap,
+    )
+    metadata["leakage_audit"] = metadata["training"].get("leakage_audit")
     predictor = CutiePredictor(root, weights, cfg, device)
     return propagate(
         manifest, output, predictor, metadata, sequences=sequences, selection=selection

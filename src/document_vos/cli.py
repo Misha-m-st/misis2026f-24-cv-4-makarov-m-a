@@ -55,6 +55,13 @@ def parser() -> argparse.ArgumentParser:
             s.add_argument("--learning-rate", type=float)
         if name == "infer":
             s.add_argument("--model", choices=["baseline", "finetuned"])
+            s.add_argument("--training-run", type=Path)
+            s.add_argument(
+                "--allow-training-overlap", action="store_true",
+                help="Разрешить пересечение с train и отсутствие старого экспорта; требует --training-run",
+            )
+            s.add_argument("--audit", type=Path)
+            s.add_argument("--decisions", type=Path)
             s.add_argument("--input-dir", type=Path)
             s.add_argument("--manifest", type=Path)
             s.add_argument("--split-dir", type=Path)
@@ -204,6 +211,10 @@ def dispatch(args: argparse.Namespace) -> dict:
             manifest=cli_path("manifest"),
             split_dir=cli_path("split_dir"),
             scope=args.scope,
+            training_run=cli_path("training_run"),
+            audit=cli_path("audit"),
+            decisions=cli_path("decisions"),
+            allow_training_overlap=args.allow_training_overlap,
             weights=cli_path("weights"),
             output=cli_path("output"),
             seed=args.seed if args.seed is not None else cfg["preparation"]["seed"],

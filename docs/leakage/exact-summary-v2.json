@@ -1,0 +1,50 @@
+{
+  "binding": "6b7ad3bea2021edaf5efa23da1ee98002c1b7f39ae185756ab0aa3f7db01e4bd",
+  "manifest_sha256": "f66262e985f65921700e0237275b8b224cf7911e9430c736b41a2b9359d6cbad",
+  "split_sha256": "cea65c9584b3f5f036144881cf2b61c5d55da08b83e52185adade7f1cbceda0f",
+  "videos": 3553,
+  "frames": 200106,
+  "exact_sequence_pairs": 0,
+  "file_pairs": 0,
+  "pixel_pairs": 0,
+  "cross_split_exact_pairs": 0,
+  "repeated_pixels_within_video": 0,
+  "document_views": 198959,
+  "document_problems": {
+    "clipped": 1147
+  },
+  "known_identity_pairs": 14717,
+  "time_unknown_videos": 3553,
+  "per_dataset": {
+    "dlc2021": {
+      "videos": 1003,
+      "frames": 55583,
+      "document_views": 55581
+    },
+    "midv2019": {
+      "videos": 200,
+      "frames": 6000,
+      "document_views": 6000
+    },
+    "midv2020": {
+      "videos": 1000,
+      "frames": 68409,
+      "document_views": 68320
+    },
+    "midv500": {
+      "videos": 500,
+      "frames": 15000,
+      "document_views": 13945
+    },
+    "midvholo": {
+      "videos": 700,
+      "frames": 30225,
+      "document_views": 30224
+    },
+    "smartdoc2015": {
+      "videos": 150,
+      "frames": 24889,
+      "document_views": 24889
+    }
+  }
+}

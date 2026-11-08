@@ -4,39 +4,26 @@ import random
 from pathlib import Path
 
 from document_vos.data import Sequence, load_manifest, save_manifest, validate_data
+from document_vos.data.leakage import LEGACY_POLICY, POLICY_VERSION
+from document_vos.data.leakage.policy import (
+    assert_boundaries,
+    connected_groups,
+    load_audit,
+    verify_receipt,
+)
 from document_vos.io import PipelineError, digest, new_directory, read_json, sha256, write_json
 
 
-def components(sequences: list[Sequence]) -> list[list[Sequence]]:
-    parent = list(range(len(sequences)))
-
-    def find(i: int) -> int:
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    owners = {}
-    for i, seq in enumerate(sequences):
-        for field in ["document", "template", "group"]:
-            token = (field, getattr(seq, field))
-            if token in owners:
-                parent[find(i)] = find(owners[token])
-            owners[token] = i
-    groups = {}
-    for i, seq in enumerate(sequences):
-        groups.setdefault(find(i), []).append(seq)
-    return sorted(groups.values(), key=lambda group: min(s.key for s in group))
+def components(
+    sequences: list[Sequence], policy: str = LEGACY_POLICY, links=()
+) -> list[list[Sequence]]:
+    return connected_groups(sequences, policy, links)
 
 
-def assert_disjoint(train: list[Sequence], val: list[Sequence]) -> None:
-    for field in ["key", "document", "template", "group"]:
-        overlap = {getattr(s, field) for s in train} & {getattr(s, field) for s in val}
-        if overlap:
-            raise PipelineError(f"Утечка train/validation по {field}: {sorted(overlap)[:5]}")
-    overlap = {f.path for s in train for f in s.frames} & {f.path for s in val for f in s.frames}
-    if overlap:
-        raise PipelineError("Утечка файлов кадров train/validation")
+def assert_disjoint(
+    train: list[Sequence], val: list[Sequence], policy: str = LEGACY_POLICY, links=()
+) -> None:
+    assert_boundaries(train, val, policy, links)
 
 
 def split_manifest(
@@ -45,16 +32,28 @@ def split_manifest(
     seed: int = 42,
     val_fraction: float = 0.2,
     previous: Path | None = None,
+    *,
+    audit: Path | None = None,
+    decisions: Path | None = None,
+    policy: str = POLICY_VERSION,
 ) -> dict:
     if not 0 < val_fraction < 1:
         raise PipelineError("val_fraction должна быть между 0 и 1")
     sequences = load_manifest(manifest)
-    validate_data(sequences)
+    validate_data(sequences, allow_shared_paths=policy == POLICY_VERSION)
     if any(s.dataset == "custom" for s in sequences):
         raise PipelineError(
             "Независимые custom-видео оцениваются отдельно, не входят в train/validation"
         )
-    groups = components(sequences)
+    receipt, links = None, ()
+    if policy == POLICY_VERSION:
+        if audit is None:
+            raise PipelineError("Новая политика требует завершённый --audit")
+        receipt, admission = load_audit(audit, decisions, sequences=sequences)
+        links = admission.links
+    elif policy != LEGACY_POLICY or audit or decisions:
+        raise PipelineError("Аудит используется с политикой document-instance-v1")
+    groups = components(sequences, policy, links)
     if len(groups) < 2:
         raise PipelineError(
             "После объединения связей осталось менее двух групп; безопасное разбиение невозможно"
@@ -106,11 +105,13 @@ def split_manifest(
                 assigned[other] = [s for s in assigned[other] if s not in moved]
     if not all(assigned.values()):
         raise PipelineError("Разбиение содержит пустую часть")
-    assert_disjoint(assigned["train"], assigned["validation"])
+    assert_disjoint(assigned["train"], assigned["validation"], policy, links)
     output = new_directory(output)
     for label, items in assigned.items():
         save_manifest(output / f"{label}.jsonl", sorted(items, key=lambda s: s.key))
     meta = {
+        "policy_version": policy,
+        "leakage_audit": receipt or {"status": "HISTORICAL_PROTOCOL"},
         "seed": seed,
         "target_val_fraction": val_fraction,
         "actual_val_fraction": len(assigned["validation"]) / len(sequences),
@@ -120,16 +121,27 @@ def split_manifest(
         "train_sha256": sha256(output / "train.jsonl"),
         "validation_sha256": sha256(output / "validation.jsonl"),
         "counts": {k: len(v) for k, v in assigned.items()},
-        "policy": "connected document, template, group; approximate 80/20 by video",
+        "policy": "connected document, group, confirmed audit links"
+        if policy == POLICY_VERSION
+        else "connected document, template, group; approximate 80/20 by video",
     }
     write_json(output / "split.json", meta)
     return meta
 
 
-def verify_training_split(manifest: Path, split_dir: Path) -> None:
+def verify_training_split(manifest: Path, split_dir: Path) -> dict:
     meta = read_json(split_dir / "split.json")
     if sha256(manifest) != meta["train_sha256"]:
         raise PipelineError("Экспорт разрешён только из train-манифеста данного разбиения")
     if sha256(split_dir / "validation.jsonl") != meta["validation_sha256"]:
         raise PipelineError("Validation-манифест изменён после разбиения")
-    assert_disjoint(load_manifest(manifest), load_manifest(split_dir / "validation.jsonl"))
+    train, val = load_manifest(manifest), load_manifest(split_dir / "validation.jsonl")
+    policy = meta.get("policy_version", LEGACY_POLICY)
+    receipt, links = {"status": "HISTORICAL_PROTOCOL"}, ()
+    if policy == POLICY_VERSION:
+        receipt = meta.get("leakage_audit")
+        if not receipt or receipt.get("status") != "AUDITED_PROTOCOL_PASS":
+            raise PipelineError("Новая политика требует действующий допуск аудита")
+        links = verify_receipt(receipt, train + val).links
+    assert_disjoint(train, val, policy, links)
+    return receipt

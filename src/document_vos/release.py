@@ -286,6 +286,14 @@ def build(
             "bytes": src.stat().st_size,
             "sha256": sha256(src),
         }
+    model_cat["models"]["finetuned"]["training"] = {
+        "status": "HISTORICAL_PROTOCOL",
+        "plan_sha256": sha256(training / "plan.json"),
+        "result_sha256": sha256(training / "result.json"),
+        "train_sha256": plan["manifest_sha256"],
+        "split_sha256": plan["split_sha256"],
+        "recipe_sha256": digest(recipe),
+    }
     write_json(output / "models.json", model_cat)
     for name in ["MODEL_CARD.md", "THIRD_PARTY.md"]:
         (output / name).write_text(resource(name).read_text(encoding="utf-8"), encoding="utf-8")

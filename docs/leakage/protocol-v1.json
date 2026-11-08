@@ -1,0 +1,47 @@
+{
+  "version": "document-vos/leakage-v1",
+  "preprocess": {
+    "version": 1,
+    "rgb": "Pillow.convert(RGB), no EXIF transpose",
+    "sscd": "Pillow bilinear resize 320x320; float32 /255; ImageNet mean/std; L2",
+    "document": "ordered polygon perspective 320x320; masked bbox on black otherwise",
+    "phash": "Pillow LANCZOS L 32x32, orthonormal DCT-II 8x8 median excluding DC",
+    "min_document_side": 8,
+    "min_visible_fraction": 0.8
+  },
+  "preprocess_sha256": "30222a04df5c93eb6dcaf9d05c013592a94ab25c4af32a0a45309b7ca9a6ba97",
+  "sscd_sha256": "9f26bd4c848cc19b73d2ae92eea6e04886f61a7b764ceb7a13aeee62e6a6db56",
+  "phash_distance": 0,
+  "sscd_cosine": 0.8200000000000001,
+  "min_temporal_matches": 3,
+  "temporal_tolerance_s": 0.6,
+  "calibration": {
+    "status": "CALIBRATED",
+    "algorithm": "grid-v1; calibration recall>=.95; minimize negative candidate rate, Hamming radius",
+    "labels_sha256": "841c809654816fadcd7eab65866867851d310da77d5d904de3729007651120b7",
+    "content_identities": {
+      "midv2020/alb_id/00": "972286e65b27ddedfb53296622f58ee26127059e8c0479bd7e1f3f9a93064b77",
+      "midv2020/alb_id/01": "a9ca24f6b722584e4ac6dc86e5bdb8fc700baa651aa37e3e1c5b2fe74ecc791f",
+      "midv2020/aze_passport/00": "02d16176b9d4040e937af3f8698462350b5e11c550d3c33bf654b8b6c77031be",
+      "midv2020/aze_passport/01": "205acc84f88c3aa0867543435bde29db339400b24641753b9243fc4a66e03797",
+      "midv2020/esp_id/00": "d03cd0678ff2946cba84a1afb4f6f4fc403329199acab4aa17d5c6526fb2a3c6",
+      "midv2020/esp_id/01": "1b437fbb5f81665bcc1b491c1209adf0b759ff2bf2503f634345a6c0ddc2d536",
+      "midv2020/est_id/00": "c5a50644668f7204150668f06a7ad85887fd9c29cf3e18a83c1761b021deea28",
+      "midv2020/est_id/01": "5fb9816bb26d7a4e1c3433bd68ccba165921b562a07199e006b2e714f5834b1b"
+    },
+    "measurements_sha256": "f47bf85013213a89158b32d6634381d832219c6872bd06b1deb85fcee638a252",
+    "calibration": {
+      "positive_recall": 0.96875,
+      "hard_negative_candidate_rate": 0.25,
+      "positives": 32,
+      "hard_negatives": 4
+    },
+    "verification": {
+      "positive_recall": 0.90625,
+      "hard_negative_candidate_rate": 0.0,
+      "positives": 32,
+      "hard_negatives": 4
+    },
+    "limitations": "Small corpus-specific sample; negatives may trigger manual review; not an accuracy guarantee"
+  }
+}

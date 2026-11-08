@@ -6,11 +6,11 @@ import numpy as np
 from PIL import Image
 
 from document_vos.data import Frame, ground_truth, load_binary, load_manifest, validate_data
+from document_vos.data.split import verify_training_split
+from document_vos.data.validation_cache import ValidationCache, frame_signature
 from document_vos.io import PipelineError, digest, new_directory, read_json, sha256, write_json
 from document_vos.parallel import DEFAULT_WORKERS, Progress, check_workers, ordered_map
 from document_vos.runtime import current_runtime, require_free_space
-from document_vos.data.split import verify_training_split
-from document_vos.data.validation_cache import ValidationCache, frame_signature
 
 
 def _validate_export_frame(task: tuple[Path, Path, dict]) -> bool:
@@ -145,13 +145,14 @@ def export_training(
     check_workers(workers)
     if seq_length < 2:
         raise PipelineError("seq_length должен быть >= 2")
-    verify_training_split(manifest, split_dir)
+    audit_receipt = verify_training_split(manifest, split_dir)
     sequences = load_manifest(manifest)
-    validate_data(sequences)
+    validate_data(sequences, allow_shared_paths=audit_receipt["status"] == "AUDITED_PROTOCOL_PASS")
     if max(sum(f.has_gt for f in s.frames) for s in sequences) < seq_length:
         raise PipelineError("Нет последовательностей с достаточным числом размеченных кадров")
     output = new_directory(output)
     metadata = {
+        "leakage_audit": audit_receipt,
         "manifest_sha256": sha256(manifest),
         "split_sha256": sha256(split_dir / "split.json"),
         "split_dir": str(split_dir.resolve()),
@@ -210,3 +211,24 @@ def export_training(
         "videos": len(metadata["sequences"]),
         "frames": sum(len(row["frames"]) for row in metadata["sequences"]),
     }
+
+
+def verify_export_admission(export: Path, plan: dict | None = None) -> dict:
+    """Shared gate for planning, the training worker and evaluation weight provenance."""
+    metadata = read_json(export / "export.json")
+    receipt = verify_training_split(Path(metadata["train_manifest"]), Path(metadata["split_dir"]))
+    if metadata.get("leakage_audit", {"status": "HISTORICAL_PROTOCOL"}) != receipt:
+        raise PipelineError("Допуск аудита изменился после экспорта")
+    if sha256(Path(metadata["train_manifest"])) != metadata["manifest_sha256"]:
+        raise PipelineError("Train-манифест изменён после экспорта")
+    if sha256(Path(metadata["split_dir"]) / "split.json") != metadata["split_sha256"]:
+        raise PipelineError("Split изменён после экспорта")
+    if plan is not None:
+        if (
+            sha256(export / "export.json") != plan["export_sha256"]
+            or metadata["manifest_sha256"] != plan["manifest_sha256"]
+            or metadata["split_sha256"] != plan["split_sha256"]
+            or plan.get("leakage_audit", {"status": "HISTORICAL_PROTOCOL"}) != receipt
+        ):
+            raise PipelineError("Исходный train/split/допуск или экспорт training-run изменён")
+    return receipt

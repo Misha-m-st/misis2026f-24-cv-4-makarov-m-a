@@ -12,7 +12,15 @@
       "filename": "cutie-document.pth",
       "url": "https://github.com/Misha-m-st/misis2026f-24-cv-4-makarov-m-a/releases/download/document-vos-0.1/cutie-document.pth",
       "bytes": 140429018,
-      "sha256": "7c5f83b1b2388ae23d1c9c588d3fd2155c657fe0bdf8b195ed2438bc99290d0a"
+      "sha256": "7c5f83b1b2388ae23d1c9c588d3fd2155c657fe0bdf8b195ed2438bc99290d0a",
+      "training": {
+        "status": "HISTORICAL_PROTOCOL",
+        "plan_sha256": "bcc39c8eda2bfcb9f53f9cc42bdba8e92de72ff2c5b75a7a05028be0aba034d3",
+        "result_sha256": "90156099b8c0b8a2312e84eca7ceecbd3c8bda431863226519059f6018898365",
+        "train_sha256": "548d3016ad71352b8a2b567f90545fc41c7bf73618b438dbc341082fe5049307",
+        "split_sha256": "cea65c9584b3f5f036144881cf2b61c5d55da08b83e52185adade7f1cbceda0f",
+        "recipe_sha256": "9155587e1664d1d8c14db85b267e4398a1df7b66706ee6575702c39509fc6cea"
+      }
     }
   }
 }

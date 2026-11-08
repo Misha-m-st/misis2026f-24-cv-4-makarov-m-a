@@ -87,7 +87,7 @@ def test_queue_does_not_submit_entire_dataset(monkeypatch):
 
 def test_serial_parallel_export_identical(tmp_path, manifest):
     split = tmp_path / "split"
-    split_manifest(manifest, split)
+    split_manifest(manifest, split, policy="strict-template-v1")
     outputs = [tmp_path / "serial", tmp_path / "parallel"]
     stats = [
         export_training(split / "train.jsonl", split, out, workers=workers)
@@ -103,7 +103,7 @@ def test_serial_parallel_export_identical(tmp_path, manifest):
 
 def test_parallel_failure_does_not_publish_complete_export(tmp_path, manifest, sequences):
     split = tmp_path / "split"
-    split_manifest(manifest, split)
+    split_manifest(manifest, split, policy="strict-template-v1")
     from document_vos.data import load_manifest
 
     frame = load_manifest(split / "train.jsonl")[0].frames[0]

@@ -1,0 +1,37 @@
+{
+  "schema": "document-vos/leakage-calibration-v1",
+  "pairs": [
+    {
+      "left": "midv2020/alb_id/00",
+      "right": "midv2020/alb_id/01",
+      "partition": "calibration",
+      "label": "different_instance",
+      "reviewer": "Codex visual review 2026-10-31",
+      "reason": "Различаются портрет, имя, даты и номер при одинаковом албанском бланке."
+    },
+    {
+      "left": "midv2020/aze_passport/00",
+      "right": "midv2020/aze_passport/01",
+      "partition": "calibration",
+      "label": "different_instance",
+      "reviewer": "Codex visual review 2026-10-31",
+      "reason": "Различаются портрет, имя и MRZ при одинаковом азербайджанском бланке."
+    },
+    {
+      "left": "midv2020/esp_id/00",
+      "right": "midv2020/esp_id/01",
+      "partition": "verification",
+      "label": "different_instance",
+      "reviewer": "Codex visual review 2026-10-31",
+      "reason": "Различаются портрет, имя, даты и номер при одинаковом испанском бланке."
+    },
+    {
+      "left": "midv2020/est_id/00",
+      "right": "midv2020/est_id/01",
+      "partition": "verification",
+      "label": "different_instance",
+      "reviewer": "Codex visual review 2026-10-31",
+      "reason": "Различаются портрет, имя, даты и номер при одинаковом эстонском бланке."
+    }
+  ]
+}

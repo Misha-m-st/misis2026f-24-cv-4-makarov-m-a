@@ -92,6 +92,7 @@ def prepare(cfg: dict, *, canonical: bool = False, output: Path | None = None) -
         "inputs": inputs,
         "preparation": cfg["preparation"],
         "canonical": canonical,
+        "leakage": cfg.get("leakage", {}),
         "source_sha256": source_signature(),
     }
     target = output or Path(cfg["paths"]["prepared"]) / "datasets" / digest(signature)[:20]
@@ -103,9 +104,9 @@ def prepare(cfg: dict, *, canonical: bool = False, output: Path | None = None) -
             if receipt["signature"] != signature:
                 raise PipelineError("Входы подготовки изменились; нужен новый output")
             current = inventory(target)
-            current.pop('receipt.json', None)
-            if current != receipt['files']:
-                raise PipelineError(f'Подготовленные артефакты изменились: {target}')
+            current.pop("receipt.json", None)
+            if current != receipt["files"]:
+                raise PipelineError(f"Подготовленные артефакты изменились: {target}")
             verify_inventory(target, receipt["files"], exact=False)
             return {"status": "EXISTING", "output": str(target)}
         new_directory(target)
@@ -127,8 +128,32 @@ def prepare(cfg: dict, *, canonical: bool = False, output: Path | None = None) -
             recipe_split(target / "manifest.jsonl", target / "split")
         else:
             p = cfg["preparation"]
+            from document_vos.data.leakage import POLICY_VERSION
+            from document_vos.data.leakage.audit import audit_leakage
+            from document_vos.runtime import Runtime
+
+            leakage = cfg.get("leakage", {})
+            if leakage.get("audit"):
+                audit = Path(leakage["audit"])
+            else:
+                run = audit_leakage(
+                    target / "manifest.jsonl",
+                    target / "leakage-audit",
+                    runtime=Runtime.parse(cfg["runtime"]),
+                    protocol_path=Path(leakage["protocol"]) if leakage.get("protocol") else None,
+                    sscd_weights=Path(leakage["sscd_weights"])
+                    if leakage.get("sscd_weights")
+                    else None,
+                )
+                audit = Path(run["audit"])
             split_manifest(
-                target / "manifest.jsonl", target / "split", p["seed"], p["val_fraction"]
+                target / "manifest.jsonl",
+                target / "split",
+                p["seed"],
+                p["val_fraction"],
+                policy=POLICY_VERSION,
+                audit=audit,
+                decisions=Path(leakage["decisions"]) if leakage.get("decisions") else None,
             )
         export_training(
             target / "split" / "train.jsonl",

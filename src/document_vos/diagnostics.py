@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import yaml
@@ -30,20 +31,44 @@ def parser() -> argparse.ArgumentParser:
         "benchmark",
         "probe-training",
         "render",
+        "audit-leakage",
+        "calibrate-leakage",
+        "review-leakage",
     ]:
         s = sub.add_parser(name)
         s.add_argument("--config", type=Path, help="YAML-конфигурация; CLI переопределяет её")
         s.add_argument("--runtime-config", type=Path, help="Переносимый YAML-профиль исполнения")
         if name != "validate-data":
             s.add_argument("--output", type=Path, help="Новый файл/каталог результата")
-        if name in {"split", "validate-data", "export-training", "infer"}:
+        if name in {
+            "split",
+            "validate-data",
+            "export-training",
+            "infer",
+            "audit-leakage",
+            "calibrate-leakage",
+        }:
             s.add_argument("--manifest", type=Path)
-        if name in {"validate-data", "export-training", "evaluate", "train"}:
+        if name in {"validate-data", "export-training", "evaluate", "train", "audit-leakage"}:
             s.add_argument(
                 "--workers",
                 type=int,
                 help="Число CPU-процессов, по умолчанию 4; 1 — последовательная обработка",
             )
+        if name == "audit-leakage":
+            s.add_argument("--split-dir", type=Path)
+            s.add_argument("--resume", type=Path)
+            s.add_argument("--protocol", type=Path)
+            s.add_argument("--sscd-weights", type=Path)
+            s.add_argument("--decisions", type=Path)
+            s.add_argument("--batch-size", type=int)
+            s.add_argument("--reuse-features", type=Path)
+        if name == "review-leakage":
+            s.add_argument("--audit", type=Path)
+            s.add_argument("--decisions", type=Path)
+        if name == "calibrate-leakage":
+            s.add_argument("--labels", type=Path)
+            s.add_argument("--sscd-weights", type=Path)
         if name == "validate-data":
             s.add_argument(
                 "--full",
@@ -78,6 +103,9 @@ def parser() -> argparse.ArgumentParser:
         if name == "split":
             s.add_argument("--val-fraction", type=float)
             s.add_argument("--previous", type=Path)
+            s.add_argument("--audit", type=Path)
+            s.add_argument("--decisions", type=Path)
+            s.add_argument("--policy", choices=["document-instance-v1", "strict-template-v1"])
         if name in {"export-training", "infer"}:
             s.add_argument("--split-dir", type=Path)
         if name == "export-training":
@@ -108,6 +136,12 @@ def parser() -> argparse.ArgumentParser:
             s.add_argument("--scope", choices=["validation", "independent"])
             s.add_argument("--device", choices=["cuda", "cpu"])
             s.add_argument("--training-run", type=Path)
+            s.add_argument(
+                "--allow-training-overlap", action="store_true",
+                help="Разрешить пересечение с train и отсутствие старого экспорта; требует --training-run",
+            )
+            s.add_argument("--audit", type=Path)
+            s.add_argument("--decisions", type=Path)
             s.add_argument("--mem-every", type=int)
             s.add_argument("--max-internal-size", type=int)
         if name == "render":
@@ -163,6 +197,39 @@ def dispatch(args: argparse.Namespace) -> dict:
         return cfg.get("workers", getattr(runtime, key))
 
     name = args.command
+    if name == "audit-leakage":
+        from dataclasses import replace
+
+        from document_vos.data.leakage.audit import audit_leakage
+
+        with redirect_stdout(sys.stderr):
+            return audit_leakage(
+                path("manifest"),
+                path("output", False),
+                split_dir=path("split_dir", False),
+                runtime=replace(runtime, workers=workers()),
+                resume=path("resume", False),
+                protocol_path=path("protocol", False),
+                sscd_weights=path("sscd_weights", False),
+                decisions_path=path("decisions", False),
+                batch_size=value("batch_size", 32),
+                reuse_features=path("reuse_features", False),
+            )
+    if name == "review-leakage":
+        from document_vos.data.leakage.review import review_audit
+
+        with redirect_stdout(sys.stderr):
+            return review_audit(path("audit"), path("decisions"), path("output"))
+    if name == "calibrate-leakage":
+        from document_vos.data.leakage.calibration import calibrate
+
+        return calibrate(
+            path("manifest"),
+            path("labels"),
+            path("sscd_weights"),
+            path("output"),
+            device=resolve_device(runtime.device),
+        )
     if name == "probe-training":
         from document_vos.cutie.probe import probe_export
 
@@ -219,6 +286,9 @@ def dispatch(args: argparse.Namespace) -> dict:
             value("seed", 42),
             value("val_fraction", 0.2),
             path("previous", False),
+            audit=path("audit", False),
+            decisions=path("decisions", False),
+            policy=value("policy", "document-instance-v1"),
         )
     if name == "export-training":
         from document_vos.data.export import export_training
@@ -297,6 +367,9 @@ def dispatch(args: argparse.Namespace) -> dict:
             ),
             path("training_run", False),
             input_dir=input_dir,
+            audit=path("audit", False),
+            decisions=path("decisions", False),
+            allow_training_overlap=args.allow_training_overlap,
         )
     if name == "render":
         from document_vos.rendering import bundle

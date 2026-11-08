@@ -1,0 +1,506 @@
+[
+  {
+    "partition": "calibration",
+    "positive": false,
+    "view": "document",
+    "phash": 10,
+    "cosine": 0.7449338436126709
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.972827672958374
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9377005100250244
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 20,
+    "cosine": 0.8425330519676208
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.997536301612854
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9665706157684326
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9337273240089417
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 22,
+    "cosine": 0.8626267910003662
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9954519867897034
+  },
+  {
+    "partition": "calibration",
+    "positive": false,
+    "view": "full",
+    "phash": 28,
+    "cosine": 0.7842088937759399
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9917040467262268
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9995833039283752
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 24,
+    "cosine": 0.8321466445922852
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.995205819606781
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9937394261360168
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9997375011444092
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 20,
+    "cosine": 0.823793888092041
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9967624545097351
+  },
+  {
+    "partition": "calibration",
+    "positive": false,
+    "view": "document",
+    "phash": 4,
+    "cosine": 0.7690117359161377
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 2,
+    "cosine": 0.9714440107345581
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9568390846252441
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 28,
+    "cosine": 0.8025414943695068
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 2,
+    "cosine": 0.9968311786651611
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9737550616264343
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9747879505157471
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 28,
+    "cosine": 0.8276982307434082
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9963162541389465
+  },
+  {
+    "partition": "calibration",
+    "positive": false,
+    "view": "full",
+    "phash": 28,
+    "cosine": 0.8304811716079712
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9965400695800781
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9998155832290649
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 24,
+    "cosine": 0.8328614234924316
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.997253954410553
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9968287944793701
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9998519420623779
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 20,
+    "cosine": 0.880818247795105
+  },
+  {
+    "partition": "calibration",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.997381329536438
+  },
+  {
+    "partition": "verification",
+    "positive": false,
+    "view": "document",
+    "phash": 8,
+    "cosine": 0.7959398627281189
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9608720541000366
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9455041885375977
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 32,
+    "cosine": 0.7739087343215942
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9962255954742432
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9587867856025696
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9416365623474121
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 28,
+    "cosine": 0.7938675880432129
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9973894357681274
+  },
+  {
+    "partition": "verification",
+    "positive": false,
+    "view": "full",
+    "phash": 34,
+    "cosine": 0.6662330031394958
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9901975393295288
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9995028376579285
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 30,
+    "cosine": 0.826321542263031
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9958420991897583
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.991715669631958
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9995504021644592
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 18,
+    "cosine": 0.8872603178024292
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.995955228805542
+  },
+  {
+    "partition": "verification",
+    "positive": false,
+    "view": "document",
+    "phash": 10,
+    "cosine": 0.529699444770813
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9703211188316345
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9730142951011658
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 20,
+    "cosine": 0.8136096596717834
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9966024160385132
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.9714876413345337
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.961101770401001
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 16,
+    "cosine": 0.821564793586731
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "document",
+    "phash": 0,
+    "cosine": 0.997186005115509
+  },
+  {
+    "partition": "verification",
+    "positive": false,
+    "view": "full",
+    "phash": 26,
+    "cosine": 0.41075974702835083
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.998245120048523
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.99985671043396
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 24,
+    "cosine": 0.8852135539054871
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9965775609016418
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9965204000473022
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9998266696929932
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 22,
+    "cosine": 0.8309126496315002
+  },
+  {
+    "partition": "verification",
+    "positive": true,
+    "view": "full",
+    "phash": 0,
+    "cosine": 0.9967576265335083
+  }
+]

@@ -5,8 +5,9 @@ from pathlib import Path
 
 from document_vos.config import resource
 from document_vos.data import load_manifest, save_manifest
-from document_vos.io import PipelineError, digest, new_directory, sha256, write_json
+from document_vos.data.leakage import LEGACY_POLICY
 from document_vos.data.split import assert_disjoint
+from document_vos.io import PipelineError, digest, new_directory, sha256, write_json
 
 
 def identity(seq) -> str:
@@ -72,6 +73,8 @@ def split(manifest: Path, output: Path) -> dict:
     for label, rows in assigned.items():
         save_manifest(output / f"{label}.jsonl", rows)
     result = {
+        "policy_version": LEGACY_POLICY,
+        "leakage_audit": {"status": "HISTORICAL_PROTOCOL"},
         "seed": 42,
         "manifest_sha256": sha256(manifest),
         "train_sha256": sha256(output / "train.jsonl"),
