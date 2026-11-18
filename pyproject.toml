@@ -57,4 +57,4 @@ select = ["E4", "E7", "E9", "F", "I"]
 
 
 [tool.hatch.build.targets.sdist]
-only-include = ["src/document_vos", "tests", "docs", "README.md", "config.yaml", "pyproject.toml", "uv.lock", ".python-version"]
+only-include = ["src/document_vos", "tests", "docs", "AGENTS.md", "examples", "README.md", "config.yaml", "pyproject.toml", "uv.lock", ".python-version"]

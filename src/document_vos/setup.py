@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from document_vos.assets import fetch
+from document_vos.assets import check_asset, fetch
 from document_vos.config import resource
 from document_vos.cutie import CUTIE_REVISION, check_checkout
 from document_vos.io import PipelineError, sha256, versions, write_json
@@ -17,15 +17,10 @@ def models(catalog: Path | None = None) -> dict:
 
 
 def setup(cfg: dict, *, sam: bool = False, catalog: Path | None = None) -> dict:
-    entries = models(catalog)["models"]
-    from document_vos.assets import check_asset
-
-    if set(entries) != {"baseline", "finetuned"}:
-        raise PipelineError("Каталог моделей должен содержать baseline и finetuned")
-    for entry in entries.values():
-        check_asset(entry)
-        if Path(entry["filename"]).name != entry["filename"]:
-            raise PipelineError("Небезопасное имя весов")
+    entry = models(catalog)["models"]["baseline"]
+    check_asset(entry)
+    if Path(entry["filename"]).name != entry["filename"]:
+        raise PipelineError("Небезопасное имя весов")
     root = Path(cfg["paths"]["cutie"])
     root.parent.mkdir(parents=True, exist_ok=True)
     with exclusive_lock(root.parent / ".cutie-setup.lock"):
@@ -51,17 +46,15 @@ def setup(cfg: dict, *, sam: bool = False, catalog: Path | None = None) -> dict:
     if sam:
         return setup_sam(cfg)
     weights = Path(cfg["paths"]["weights"])
-    downloaded = []
-    for model, entry in entries.items():
-        path = fetch(entry, weights / entry["filename"])
-        downloaded.append({"model": model, "path": str(path), "sha256": sha256(path)})
+    path = fetch(entry, weights / entry["filename"])
     import av
     import torch
 
     return {
         "status": "COMPLETE",
         "cutie_revision": CUTIE_REVISION,
-        "models": downloaded,
+        "weights": str(path),
+        "sha256": entry["sha256"],
         "cuda_available": torch.cuda.is_available(),
         "versions": versions(),
         "pyav": av.__version__,

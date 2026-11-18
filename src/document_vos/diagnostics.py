@@ -14,7 +14,7 @@ from document_vos.io import PipelineError, load_config
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         description="Cutie для сегментации документов (без автоматического скачивания)",
-        epilog="Также: tools smoke --help; tools build-release --help; tools sam-preview --help; tools capacity --help",
+        epilog="Также: tools smoke --help; tools sam-preview --help; tools capacity --help",
     )
     sub = p.add_subparsers(dest="command", required=True)
     for name in [

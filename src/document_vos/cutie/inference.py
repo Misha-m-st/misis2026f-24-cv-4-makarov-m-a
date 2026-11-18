@@ -85,10 +85,6 @@ def validate_scope(
     manifest: Path, scope: str, split_dir: Path | None, sequences: list[Sequence] | None = None
 ) -> str | None:
     sequences = load_manifest(manifest) if sequences is None else sequences
-    if scope == "validation_sample":
-        if any(not s.provenance.get("validation_sample") for s in sequences):
-            raise PipelineError("validation_sample требует пакет из фиксированной валидации")
-        return None
     if scope == "independent":
         if any(s.dataset != "custom" for s in sequences):
             raise PipelineError("Independent-run принимает только отдельный custom-манифест")

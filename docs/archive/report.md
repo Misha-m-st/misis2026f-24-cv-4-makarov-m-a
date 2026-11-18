@@ -132,7 +132,13 @@
 
 ## Воспроизводимость и источники
 
-Запуск: `.venv/bin/python results/v3-split-analysis/analyze.py`, затем `.venv/bin/python results/v3-split-analysis/write_report.py`. Числа в таблицах выражены в процентах, разности — в процентных пунктах. CSV содержит парные результаты всех 712 видео.
+Итоговые средние из CSV можно восстановить без датасетов и GPU командой `python3 docs/archive/summary.py`.
+
+Для пересчёта из локальных манифестов, аудита и сохранённых оценок выполните `uv run python docs/archive/analyze.py` из корня проекта. Скрипт восстанавливает analysis.json, paired_videos.csv и comparison.png. Таблица CSV и сводка JSON доступны без исходных видео.
+
+На прежней валидации (717 видео, 37 884 кадра после инициализации) J&F составлял 97,8794% до обучения и 99,4495% после, Boundary IoU — 90,2478% и 94,9248%. Наборы видео различаются, поэтому изменение между этими оценками и результатом на 712 видео нельзя приписать только дообучению. [Сохранённые метрики прежней валидации](previous-validation.json)
+
+Локальные первичные артефакты:
 
 - [data/split-v2/split.json](../../data/split-v2/split.json)
 - [data/split-v3/split.json](../../data/split-v3/split.json)
@@ -149,3 +155,5 @@
 - old_train: `548d3016ad71352b8a2b567f90545fc41c7bf73618b438dbc341082fe5049307`
 - new_train: `d57d96195672ab5b8947cb9f5a5988111caea7fbd322385bf0159e3d6775cbc4`
 - new_val: `61ea157484db1002318c7490081c097a32729e86561eeadcf6773d882e3f25b9`
+
+[Исходный отчёт по прежней валидации (PDF)](previous-experiment.pdf)

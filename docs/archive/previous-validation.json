@@ -1,0 +1,178 @@
+[
+  {
+    "group": "Область и границы",
+    "key": "J",
+    "label": "J, %",
+    "direction": "up",
+    "baseline": 98.06620304086803,
+    "finetuned": 99.14540185698354,
+    "precision": 3,
+    "highlight": false,
+    "delta": 1.0791988161155075
+  },
+  {
+    "group": "Область и границы",
+    "key": "F",
+    "label": "DAVIS F, %",
+    "direction": "up",
+    "baseline": 97.69258544466514,
+    "finetuned": 99.75354022148684,
+    "precision": 3,
+    "highlight": false,
+    "delta": 2.0609547768217027
+  },
+  {
+    "group": "Область и границы",
+    "key": "JF",
+    "label": "J&F, %",
+    "direction": "up",
+    "baseline": 97.87939424276657,
+    "finetuned": 99.44947103923519,
+    "precision": 3,
+    "highlight": true,
+    "delta": 1.5700767964686264
+  },
+  {
+    "group": "Область и границы",
+    "key": "BIoU",
+    "label": "Boundary IoU, %",
+    "direction": "up",
+    "baseline": 90.24776534899812,
+    "finetuned": 94.92481510015942,
+    "precision": 3,
+    "highlight": true,
+    "delta": 4.677049751161306
+  },
+  {
+    "group": "Временная устойчивость",
+    "key": "J_decay",
+    "label": "J Decay, п.п.",
+    "direction": "down",
+    "baseline": 0.5482072229188769,
+    "finetuned": 0.10103717835803386,
+    "precision": 4,
+    "highlight": false,
+    "delta": -0.4471700445608431
+  },
+  {
+    "group": "Временная устойчивость",
+    "key": "F_decay",
+    "label": "F Decay, п.п.",
+    "direction": "down",
+    "baseline": 1.2421068482739752,
+    "finetuned": 0.09958867792236,
+    "precision": 4,
+    "highlight": false,
+    "delta": -1.1425181703516152
+  },
+  {
+    "group": "Временная устойчивость",
+    "key": "BIoU_decay",
+    "label": "Boundary IoU Decay, п.п.",
+    "direction": "down",
+    "baseline": 2.6124330612695283,
+    "finetuned": 0.6246952882786715,
+    "precision": 4,
+    "highlight": false,
+    "delta": -1.9877377729908567
+  },
+  {
+    "group": "Временная устойчивость",
+    "key": "JF_std",
+    "label": "Стандартное отклонение J&F, п.п.",
+    "direction": "down",
+    "baseline": 1.1160229523684777,
+    "finetuned": 0.32704367843825743,
+    "precision": 4,
+    "highlight": false,
+    "delta": -0.7889792739302203
+  },
+  {
+    "group": "Временная устойчивость",
+    "key": "JF_adjacent_change_mean",
+    "label": "Среднее соседнее изменение J&F, п.п.",
+    "direction": "none",
+    "baseline": -0.03894553759890823,
+    "finetuned": -0.0058673421873717095,
+    "precision": 4,
+    "highlight": false,
+    "delta": 0.03307819541153652
+  },
+  {
+    "group": "Временная устойчивость",
+    "key": "JF_adjacent_abs_change_mean",
+    "label": "Средний модуль изменения J&F, п.п.",
+    "direction": "down",
+    "baseline": 0.4197044515577719,
+    "finetuned": 0.16605522912314832,
+    "precision": 4,
+    "highlight": false,
+    "delta": -0.2536492224346236
+  },
+  {
+    "group": "Скорость и память",
+    "key": "model_fps",
+    "label": "Скорость модели, FPS",
+    "direction": "up",
+    "baseline": 39.296931718763176,
+    "finetuned": 33.724947530980906,
+    "precision": 2,
+    "highlight": false,
+    "delta": -5.57198418778227
+  },
+  {
+    "group": "Скорость и память",
+    "key": "full_fps",
+    "label": "Скорость полного прохода, FPS",
+    "direction": "up",
+    "baseline": 16.031746964632298,
+    "finetuned": 13.668103567195372,
+    "precision": 2,
+    "highlight": false,
+    "delta": -2.3636433974369258
+  },
+  {
+    "group": "Скорость и память",
+    "key": "model_seconds",
+    "label": "Время модели, с",
+    "direction": "down",
+    "baseline": 982.2904311271996,
+    "finetuned": 1144.5829519687104,
+    "precision": 2,
+    "highlight": false,
+    "delta": 162.29252084151085
+  },
+  {
+    "group": "Скорость и память",
+    "key": "full_seconds",
+    "label": "Время полного прохода, с",
+    "direction": "down",
+    "baseline": 2407.7850084059974,
+    "finetuned": 2824.166484416004,
+    "precision": 2,
+    "highlight": false,
+    "delta": 416.38147601000674
+  },
+  {
+    "group": "Скорость и память",
+    "key": "peak_allocated_bytes",
+    "label": "Пиковая выделенная VRAM, MiB",
+    "direction": "down",
+    "baseline": 656.4599609375,
+    "finetuned": 656.4599609375,
+    "precision": 1,
+    "highlight": false,
+    "delta": 0.0
+  },
+  {
+    "group": "Скорость и память",
+    "key": "peak_reserved_bytes",
+    "label": "Пиковая резервированная VRAM, MiB",
+    "direction": "down",
+    "baseline": 1568.0,
+    "finetuned": 1568.0,
+    "precision": 1,
+    "highlight": false,
+    "delta": 0.0
+  }
+]

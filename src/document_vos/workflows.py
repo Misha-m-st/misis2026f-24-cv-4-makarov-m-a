@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from document_vos.config import DEFAULTS
-from document_vos.io import PipelineError, digest, read_json, sha256
+from document_vos.io import PipelineError, atomic_json, digest, read_json, sha256
 from document_vos.locking import exclusive_lock
 from document_vos.runs import Run, inventory
 
@@ -22,7 +22,8 @@ def weight(cfg: dict, model: str, explicit: Path | None = None) -> Path:
     entry = models()["models"][model]
     target = path(cfg, "weights") / entry["filename"]
     if not target.is_file():
-        raise PipelineError(f"Нет {model}: выполните uv run document-vos setup")
+        command = "train" if model == "finetuned" else "setup"
+        raise PipelineError(f"Нет весов {target}. Выполните uv run document-vos {command}")
     if sha256(target) != entry["sha256"]:
         raise PipelineError(
             f"{model}: веса отличаются от каталога; используйте явный --weights для своих весов"
@@ -33,7 +34,6 @@ def weight(cfg: dict, model: str, explicit: Path | None = None) -> Path:
 def inference(
     cfg: dict,
     *,
-    sample: bool = False,
     input_dir: Path | None = None,
     manifest: Path | None = None,
     split_dir: Path | None = None,
@@ -50,31 +50,31 @@ def inference(
     from document_vos.cutie.inference import infer, snapshot_inputs
     from document_vos.runtime import resolve_device
 
+    active = path(cfg, "results") / "training.json"
+    saved = read_json(active) if active.is_file() else {}
+    if weights is None:
+        if training_run is None and saved:
+            training_run = Path(saved["checkpoints"])
+        if training_run is not None:
+            weights = training_run / "official" / "documents_main_training_last.pth"
+    if not (manifest or input_dir) and scope != "independent":
+        if split_dir is None and training_run is not None:
+            plan = read_json(training_run / "plan.json")
+            export = Path(plan["config"]["data"]["vos_datasets"]["base"])
+            split_dir = Path(read_json(export / "export.json")["split_dir"])
+        elif split_dir is None and saved:
+            split_dir = Path(saved["split"])
+        if split_dir is not None:
+            manifest = split_dir / "validation.jsonl"
+            scope = "validation"
     if scope == "validation" and split_dir is None:
         raise PipelineError("Validation требует --split-dir")
     if input_dir is not None and scope == "validation":
         raise PipelineError("--input-dir требует independent")
-    model_weights = weight(cfg, cfg["model"], weights)
+    model_weights = weight(cfg, "finetuned", weights)
     root = check_checkout(path(cfg, "cutie"))
     source = {}
-    if sample:
-        if input_dir or manifest:
-            raise PipelineError("--sample несовместим с --input-dir/--manifest")
-        from document_vos.data.samples import catalog, select, verify
-
-        selected = cfg["samples"]
-        cat = catalog(Path(selected["catalog"]) if selected["catalog"] else None)
-        entries = select(cat, selected["dataset"], selected["count"])
-        for entry in entries:
-            directory = path(cfg, "samples") / entry["id"]
-            if not directory.is_dir():
-                raise PipelineError(
-                    "Нет примера: выполните uv run document-vos download --sample "
-                    f"--dataset {selected['dataset']} --count {selected['count']}"
-                )
-            verify(directory, entry)
-        source = {"samples": entries, "scope": "validation_sample"}
-    elif manifest:
+    if manifest:
         from document_vos.data import load_manifest
 
         source = {
@@ -112,24 +112,7 @@ def inference(
         }
     run = Run(path(cfg, "results"), "infer", cfg, source, output=output)
     with exclusive_lock(run.output / ".workflow.lock"):
-        if sample:
-
-            def assemble(target):
-                target.mkdir()
-                from document_vos.data.samples import manifest as sample_manifest
-
-                sample_manifest(
-                    path(cfg, "samples"),
-                    target / "manifest.jsonl",
-                    cat,
-                    selected["dataset"],
-                    selected["count"],
-                )
-
-            assembly = run.stage("inputs", assemble)
-            manifest = assembly / "manifest.jsonl"
-            scope = "validation_sample"
-        kwargs = {"input_dir": prepared} if not sample and not manifest else {}
+        kwargs = {"input_dir": prepared} if not manifest else {}
         result = run.stage(
             "inference",
             lambda target: infer(
@@ -173,59 +156,69 @@ def training(
     plan: bool = False,
 ) -> dict:
     from document_vos.cutie import check_checkout
-    from document_vos.cutie.training import train
     from document_vos.data.preparation import prepare
 
     root, initial = check_checkout(path(cfg, "cutie")), weight(cfg, "baseline", weights)
     if export is None:
-        prepared = Path(
-            prepare(cfg, canonical=cfg["datasets"]["selected"] == DEFAULTS["datasets"]["selected"])[
-                "output"
-            ]
-        )
+        prepared = Path(prepare(cfg)["output"])
         export = prepared / "training-export"
     signature = {"export": inventory(export), "weights_sha256": sha256(initial), "seed": seed}
     run = Run(path(cfg, "results"), "train", cfg, signature, output=output)
     with exclusive_lock(run.output / ".workflow.lock"):
-        run.stage(
-            "checkpoints",
-            lambda target: train(
-                root,
-                initial,
-                export,
-                target,
-                cfg["training"],
-                seed,
-                not plan,
-                workers=cfg["runtime"]["dataloader_workers"],
-                runtime=__import__("document_vos.runtime", fromlist=["Runtime"]).Runtime.parse(
-                    cfg["runtime"]
-                ),
-                progress=True,
-            ),
-            live=True,
-        )
+        trained = training_stage(run, cfg, root, initial, export, seed, plan)
         if plan:
             run.state["status"] = "PLANNED"
             run.save()
             return {"status": "PLANNED", "output": str(run.output)}
-        return run.finish()
+        result = run.finish()
+        if output is None:
+            remember_training(cfg, trained, Path(read_json(export / "export.json")["split_dir"]))
+        return result
+
+
+def remember_training(cfg: dict, trained: Path, split: Path) -> None:
+    atomic_json(
+        path(cfg, "results") / "training.json",
+        {"checkpoints": str(trained.resolve()), "split": str(split.resolve())},
+    )
+
+
+def training_stage(run, cfg, root, initial, export, seed, plan=False):
+    from document_vos.cutie.training import train
+    from document_vos.runtime import Runtime
+
+    runtime = Runtime.parse(cfg["runtime"])
+    return run.stage(
+        "checkpoints",
+        lambda target: train(
+            root,
+            initial,
+            export,
+            target,
+            cfg["training"],
+            seed,
+            not plan,
+            workers=runtime.dataloader_workers,
+            runtime=runtime,
+            progress=True,
+        ),
+        live=True,
+    )
 
 
 def reproduce(cfg: dict, *, output: Path | None = None, resume: Path | None = None) -> dict:
-    from document_vos.config import DATASETS
     from document_vos.cutie import check_checkout
-    from document_vos.data.preparation import ensure_local, prepare
+    from document_vos.data.preparation import ensure_local, prepare, uses_recipe
     from document_vos.data.recipe import published
     from document_vos.runtime import resolve_device
 
     for key in ["training", "preparation", "inference"]:
         if cfg[key] != DEFAULTS[key]:
             raise PipelineError(
-                f"{key}: параметры отличаются от опубликованного рецепта; используйте train/infer"
+                f"{key}: параметры отличаются от основного рецепта; используйте train/infer"
             )
-    if cfg["datasets"]["selected"] != DATASETS:
-        raise PipelineError("reproduce требует все шесть опубликованных датасетов")
+    if not uses_recipe(cfg):
+        raise PipelineError("reproduce требует основной состав данных и фиксированное назначение выборок")
     root = check_checkout(path(cfg, "cutie"))
     initial = weight(cfg, "baseline")
     resolve_device(cfg["runtime"]["device"])
@@ -243,35 +236,23 @@ def reproduce(cfg: dict, *, output: Path | None = None, resume: Path | None = No
     )
     with exclusive_lock(lock):
         run = Run(path(cfg, "results"), "reproduce", cfg, signature, output=output, resume=resume)
-        prepared = run.stage("prepare", lambda target: prepare(cfg, canonical=True, output=target))
-        return paired(run, cfg, prepared, root, initial)
+        prepared = run.stage("prepare", lambda target: prepare(cfg, output=target))
+        result = paired(run, cfg, prepared, root, initial)
+        if output is None:
+            trained = run.output / run.state["stages"]["checkpoints"]["directory"]
+            remember_training(cfg, trained, prepared / "split")
+        return result
 
 
 def paired(run: Run, cfg: dict, prepared: Path, root: Path, initial: Path) -> dict:
     """Same stage implementation for the published recipe and explicitly named smoke runs."""
     from document_vos.cutie.inference import infer
-    from document_vos.cutie.training import train
     from document_vos.evaluation import evaluate
     from document_vos.evaluation.comparison import compare
     from document_vos.evaluation.reports import report
-    from document_vos.runtime import Runtime, resolve_device
+    from document_vos.runtime import resolve_device
 
-    trained = run.stage(
-        "checkpoints",
-        lambda target: train(
-            root,
-            initial,
-            prepared / "training-export",
-            target,
-            cfg["training"],
-            42,
-            True,
-            workers=cfg["runtime"]["dataloader_workers"],
-            runtime=Runtime.parse(cfg["runtime"]),
-            progress=True,
-        ),
-        live=True,
-    )
+    trained = training_stage(run, cfg, root, initial, prepared / "training-export", 42)
     weights = trained / "official" / "documents_main_training_last.pth"
     evaluations = {}
     for model, model_weights in [("baseline", initial), ("finetuned", weights)]:

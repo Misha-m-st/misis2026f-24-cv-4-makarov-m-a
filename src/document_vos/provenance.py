@@ -54,9 +54,9 @@ def training_origin(
     links = ()
     boundary_policy = meta.get("policy_version", LEGACY_POLICY)
     evaluation_receipt = None
-    audit_dir = audit or (
-        Path(receipt["audit_dir"]) if receipt["status"] != "HISTORICAL_PROTOCOL" else None
-    )
+    audit_dir = audit or (Path(receipt["audit_dir"]) if "audit_dir" in receipt else None)
+    if receipt["status"] == "PINNED_ASSIGNMENT" and not audit_dir and not allow_training_overlap:
+        verify_validation(evaluation)
     if decisions and audit is None:
         raise PipelineError("Решения оценки требуют явный --audit")
     trained_sequences = load_manifest(trained)
@@ -100,7 +100,6 @@ def weight_origin(
     evaluation: list[Sequence],
     *,
     training_run: Path | None = None,
-    model: str | None = None,
     audit: Path | None = None,
     decisions: Path | None = None,
     allow_training_overlap: bool = False,
@@ -131,43 +130,28 @@ def weight_origin(
         origin = entry.get("training")
         if not origin:
             raise PipelineError("В каталоге отсутствует закреплённое происхождение finetuned")
-        from document_vos.data.recipe import identity, published, source_identity
+        from document_vos.data.recipe import published, receipt
 
         recipe = published()
         if digest(recipe) != origin["recipe_sha256"]:
-            raise PipelineError("Рецепт опубликованных весов изменился")
-        records = {r["key"]: r for r in recipe["sequences"]}
-        # The portable catalog admits only pinned validation or official samples.
-        for seq in evaluation:
-            row = records.get(seq.key)
-            sample = seq.provenance.get("validation_sample")
-            if (
-                row is None
-                or row["split"] != "validation"
-                or (
-                    not sample
-                    and (
-                        identity(seq) != row["sha256"]
-                        or source_identity(seq) != row["source_sha256"]
-                    )
-                )
-            ):
-                raise PipelineError(
-                    "Оценка вне закреплённой validation требует --training-run исходных весов"
-                )
+            raise PipelineError("Рецепт весов изменился")
+        verify_validation(evaluation)
         return {
             "origin": "catalog_finetuned",
             **origin,
             "pretraining_independence": "UNKNOWN",
-            "leakage_audit": {"status": "HISTORICAL_PROTOCOL"},
-        }
-    if model and model not in {"baseline", "finetuned", "cutie"}:
-        return {
-            "origin": "external_model",
-            "model": model,
-            "weights_sha256": checksum,
-            "pretraining_independence": "UNKNOWN",
+            "leakage_audit": receipt(recipe),
         }
     raise PipelineError(
         "Пользовательские веса требуют явный --training-run с завершённым обучением"
     )
+
+
+def verify_validation(sequences: list[Sequence]) -> None:
+    from document_vos.data.recipe import published, verify_sequence
+
+    records = {r["key"]: r for r in published()["sequences"] if r["split"] == "validation"}
+    for seq in sequences:
+        if seq.key not in records:
+            raise PipelineError("Видео вне фиксированной validation требует аудит с train")
+        verify_sequence(seq, records[seq.key])

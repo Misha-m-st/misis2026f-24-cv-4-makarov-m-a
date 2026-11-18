@@ -14,18 +14,15 @@ DEFAULTS = {
     "paths": {
         "archives": "data/archives",
         "raw": "data/raw",
-        "samples": "data/samples",
         "videos": "data/videos",
         "prepared": "data/prepared",
         "weights": "weights",
         "results": "results",
-        "cutie": ".cache/Cutie",
+        "cutie": "external/Cutie",
     },
     "datasets": {"selected": DATASETS, "roots": {}},
-    "samples": {"dataset": "smartdoc2015", "count": 1, "catalog": None},
-    "model": "finetuned",
     "leakage": {"audit": None, "decisions": None, "protocol": None, "sscd_weights": None},
-    "preparation": {"seed": 42, "val_fraction": 0.2, "seq_length": 8},
+    "preparation": {"seed": 42, "val_fraction": 0.2},
     "training": {
         "batch_size": 2,
         "seq_length": 8,
@@ -101,8 +98,6 @@ def validate(cfg: dict) -> None:
     import math
 
     Runtime.parse(cfg["runtime"])
-    if cfg["model"] not in {"baseline", "finetuned"}:
-        raise PipelineError("model: baseline или finetuned")
     selected = cfg["datasets"]["selected"]
     if (
         not selected
@@ -110,11 +105,9 @@ def validate(cfg: dict) -> None:
         or len(set(selected)) != len(selected)
     ):
         raise PipelineError("datasets.selected: нужны уникальные известные датасеты")
-    if cfg["samples"]["dataset"] not in DATASETS or not 1 <= cfg["samples"]["count"] <= 2:
-        raise PipelineError("samples: известный датасет, count от 1 до 2")
     p, t, i = cfg["preparation"], cfg["training"], cfg["inference"]
-    if p["seed"] < 0 or not 0 < p["val_fraction"] < 1 or p["seq_length"] < 2:
-        raise PipelineError("preparation: неверный seed/val_fraction/seq_length")
+    if p["seed"] < 0 or not 0 < p["val_fraction"] < 1:
+        raise PipelineError("preparation: неверный seed/val_fraction")
     if (
         t["batch_size"] < 1
         or t["seq_length"] < 2
@@ -185,11 +178,6 @@ def load(path: Path | None = None) -> dict:
             if not isinstance(value, str) or not value.strip():
                 raise PipelineError(f"leakage.{key}: путь или null")
             cfg["leakage"][key] = str((base / Path(value).expanduser()).resolve())
-    if cfg["samples"]["catalog"] is not None:
-        val = cfg["samples"]["catalog"]
-        if not isinstance(val, str):
-            raise PipelineError("samples.catalog: строка пути или null")
-        cfg["samples"]["catalog"] = str((base / Path(val).expanduser()).resolve())
     return cfg
 
 

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
+from document_vos.config import DEFAULTS
 from document_vos.cutie import CUTIE_REVISION, check_checkout, compose_official, local_weights
 from document_vos.cutie.training_progress import run_with_progress
 from document_vos.data.export import validate_export, verify_export_admission
@@ -23,16 +24,7 @@ from document_vos.io import (
 from document_vos.parallel import DEFAULT_WORKERS
 from document_vos.runtime import Runtime, current_runtime, require_free_space, resolve_device
 
-TRAIN_DEFAULTS = {
-    "batch_size": 2,
-    "seq_length": 8,
-    "crop_size": [480, 480],
-    "amp": True,
-    "learning_rate": 1e-5,
-    "num_iterations": 30000,
-    "num_ref_frames": 3,
-    "lr_schedule": "constant",
-}
+TRAIN_DEFAULTS = DEFAULTS["training"]
 
 
 def training_config(

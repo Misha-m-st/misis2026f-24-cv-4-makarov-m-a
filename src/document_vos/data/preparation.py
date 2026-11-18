@@ -3,10 +3,10 @@
 from dataclasses import replace
 from pathlib import Path
 
-from document_vos.config import DATASETS
+from document_vos.config import DATASETS, DEFAULTS
 from document_vos.io import PipelineError, digest, new_directory, read_json, write_json
 from document_vos.locking import exclusive_lock
-from document_vos.runs import inventory, source_signature, verify_inventory
+from document_vos.runs import inventory, source_signature
 
 
 def roots(cfg: dict) -> dict[str, Path]:
@@ -71,20 +71,22 @@ def ensure_local(cfg: dict, *, normalize: bool) -> dict[str, Path]:
     return result
 
 
-def prepare(cfg: dict, *, canonical: bool = False, output: Path | None = None) -> dict:
+def uses_recipe(cfg: dict) -> bool:
+    return (
+        set(cfg["datasets"]["selected"]) == set(DATASETS)
+        and cfg["preparation"] == DEFAULTS["preparation"]
+        and not any(cfg["leakage"].values())
+    )
+
+
+def prepare(cfg: dict, *, output: Path | None = None) -> dict:
     from document_vos.data.adapters import prepare as make_manifest
     from document_vos.data.export import export_training
     from document_vos.data.recipe import published
     from document_vos.data.recipe import split as recipe_split
     from document_vos.data.split import split_manifest
 
-    if canonical and (
-        cfg["datasets"]["selected"] != DATASETS
-        or cfg["preparation"] != {"seed": 42, "val_fraction": 0.2, "seq_length": 8}
-    ):
-        raise PipelineError(
-            "Подготовка опубликованного рецепта требует неизменённых данных/параметров"
-        )
+    canonical = uses_recipe(cfg)
     local = ensure_local(cfg, normalize=True)
     # Hash actual input bytes, not just mtimes; no silent reuse after changed frames/annotations.
     inputs = {name: inventory(root) for name, root in local.items()}
@@ -92,6 +94,7 @@ def prepare(cfg: dict, *, canonical: bool = False, output: Path | None = None) -
         "inputs": inputs,
         "preparation": cfg["preparation"],
         "canonical": canonical,
+        "seq_length": cfg["training"]["seq_length"],
         "leakage": cfg.get("leakage", {}),
         "source_sha256": source_signature(),
     }
@@ -107,7 +110,6 @@ def prepare(cfg: dict, *, canonical: bool = False, output: Path | None = None) -
             current.pop("receipt.json", None)
             if current != receipt["files"]:
                 raise PipelineError(f"Подготовленные артефакты изменились: {target}")
-            verify_inventory(target, receipt["files"], exact=False)
             return {"status": "EXISTING", "output": str(target)}
         new_directory(target)
         spec = {
@@ -124,7 +126,7 @@ def prepare(cfg: dict, *, canonical: bool = False, output: Path | None = None) -
                 {k: v for k, v in row.items() if k != "annotation"} for row in meta["exclusions"]
             ]
             if exclusions != published()["exclusions"]:
-                raise PipelineError("Исключения DLC не совпадают с опубликованным рецептом")
+                raise PipelineError("Исключения DLC не совпадают с основным рецептом")
             recipe_split(target / "manifest.jsonl", target / "split")
         else:
             p = cfg["preparation"]
@@ -159,7 +161,7 @@ def prepare(cfg: dict, *, canonical: bool = False, output: Path | None = None) -
             target / "split" / "train.jsonl",
             target / "split",
             target / "training-export",
-            cfg["preparation"]["seq_length"],
+            cfg["training"]["seq_length"],
             workers=cfg["runtime"]["workers"],
             progress=True,
         )

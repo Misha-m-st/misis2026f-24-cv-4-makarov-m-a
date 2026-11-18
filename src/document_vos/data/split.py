@@ -140,6 +140,12 @@ def verify_training_split(manifest: Path, split_dir: Path) -> dict:
     receipt, links = {"status": "HISTORICAL_PROTOCOL"}, ()
     if policy == POLICY_VERSION:
         receipt = meta.get("leakage_audit")
+        if receipt and receipt.get("status") == "PINNED_ASSIGNMENT":
+            from document_vos.data.recipe import verify_assignment
+
+            verify_assignment(train, val, receipt)
+            assert_disjoint(train, val, policy)
+            return receipt
         if not receipt or receipt.get("status") != "AUDITED_PROTOCOL_PASS":
             raise PipelineError("Новая политика требует действующий допуск аудита")
         links = verify_receipt(receipt, train + val).links

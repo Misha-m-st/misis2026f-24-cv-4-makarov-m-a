@@ -16,8 +16,16 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Cutie для видео документов")
     p.add_argument("--config", type=Path)
     sub = p.add_subparsers(dest="command", required=True)
-    for name in ["setup", "download", "prepare", "train", "infer", "reproduce"]:
-        s = sub.add_parser(name)
+    commands = {
+        "setup": "Установить Cutie и получить начальные веса",
+        "download": "Скачать архивы датасетов",
+        "prepare": "Подготовить манифесты и обучающую выборку",
+        "train": "Дообучить Cutie",
+        "infer": "Получить маски для видео",
+        "reproduce": "Повторить обучение и парную оценку",
+    }
+    for name, description in commands.items():
+        s = sub.add_parser(name, help=description)
         s.add_argument("--config", type=Path, default=argparse.SUPPRESS)
         if name in {"train", "infer", "prepare", "reproduce"}:
             s.add_argument("--output", type=Path)
@@ -27,17 +35,14 @@ def parser() -> argparse.ArgumentParser:
             s.add_argument("--device", choices=["cuda", "cpu", "auto"])
         if name in {"setup", "prepare"}:
             s.add_argument("--sam", action="store_true")
-        if name in {"setup", "download"}:
+        if name == "setup":
             s.add_argument("--catalog", type=Path)
-        if name in {"download", "infer"}:
-            s.add_argument("--sample", action="store_true")
-            s.add_argument("--dataset", nargs="+", choices=DATASETS)
-            s.add_argument("--count", type=int)
         if name == "download":
+            s.add_argument("--dataset", nargs="+", choices=DATASETS)
             s.add_argument("--plan", action="store_true")
             s.add_argument("--archives", type=Path)
         if name == "prepare":
-            s.add_argument("target", choices=["datasets", "videos"])
+            s.add_argument("target", nargs="?", default="datasets", choices=["datasets", "videos"])
             s.add_argument("--input-dir", type=Path)
             s.add_argument("--dataset", nargs="+", choices=DATASETS)
             s.add_argument(
@@ -54,7 +59,6 @@ def parser() -> argparse.ArgumentParser:
             s.add_argument("--iterations", type=int)
             s.add_argument("--learning-rate", type=float)
         if name == "infer":
-            s.add_argument("--model", choices=["baseline", "finetuned"])
             s.add_argument("--training-run", type=Path)
             s.add_argument(
                 "--allow-training-overlap", action="store_true",
@@ -72,7 +76,7 @@ def parser() -> argparse.ArgumentParser:
             s.add_argument(
                 "--resume", type=Path, help="Проверить входы и продолжить завершённые этапы"
             )
-    t = sub.add_parser("tools", add_help=False, help="Диагностики, проверка данных, сборка Release")
+    t = sub.add_parser("tools", add_help=False, help="Диагностика и оценка")
     t.add_argument("arguments", nargs=argparse.REMAINDER)
     return p
 
@@ -96,25 +100,8 @@ def dispatch(args: argparse.Namespace) -> dict:
         if args.command != "train" or args.workers != 0:
             cfg["runtime"]["workers"] = args.workers
         cfg["runtime"]["dataloader_workers"] = args.workers
-    if option("model"):
-        cfg["model"] = args.model
-    if args.command == "infer" and option("dataset") and not args.sample:
-        raise PipelineError("infer --dataset требует --sample")
     if option("dataset"):
-        if option("sample"):
-            if len(args.dataset) != 1:
-                raise PipelineError("--sample принимает ровно один --dataset")
-            cfg["samples"]["dataset"] = args.dataset[0]
-        else:
-            cfg["datasets"]["selected"] = args.dataset
-    if option("count") is not None:
-        if not option("sample"):
-            raise PipelineError("--count используется только с --sample")
-        cfg["samples"]["count"] = args.count
-    if option("catalog") is not None and args.command == "download":
-        if not args.sample:
-            raise PipelineError("--catalog используется с download --sample")
-        cfg["samples"]["catalog"] = str(cli_path("catalog"))
+        cfg["datasets"]["selected"] = args.dataset
     for arg, key in [
         ("batch_size", "batch_size"),
         ("seq_length", "seq_length"),
@@ -142,16 +129,6 @@ def dispatch(args: argparse.Namespace) -> dict:
 
         return setup(cfg, sam=args.sam, catalog=cli_path("catalog"))
     if name == "download":
-        if args.sample:
-            from document_vos.data.samples import catalog, download
-
-            return download(
-                Path(cfg["paths"]["samples"]),
-                catalog(Path(cfg["samples"]["catalog"]) if cfg["samples"]["catalog"] else None),
-                cfg["samples"]["dataset"],
-                cfg["samples"]["count"],
-                plan=args.plan,
-            )
         from document_vos.data.download import dataset_archives, download_archive
         from document_vos.locking import exclusive_lock
 
@@ -192,21 +169,14 @@ def dispatch(args: argparse.Namespace) -> dict:
             raise PipelineError("prepare datasets не принимает настройки видео/SAM")
         from document_vos.data.preparation import prepare
 
-        return prepare(
-            cfg, canonical=cfg["datasets"]["selected"] == DATASETS, output=cli_path("output")
-        )
+        return prepare(cfg, output=cli_path("output"))
     if name == "infer":
-        if args.sample and (args.scope or args.split_dir):
-            raise PipelineError(
-                "--sample использует фиксированную validation, без --scope/--split-dir"
-            )
         if args.input_dir and args.manifest:
             raise PipelineError("--input-dir и --manifest несовместимы")
         from document_vos.workflows import inference
 
         return inference(
             cfg,
-            sample=args.sample,
             input_dir=cli_path("input_dir"),
             manifest=cli_path("manifest"),
             split_dir=cli_path("split_dir"),
@@ -256,11 +226,6 @@ def main() -> None:
 
             sys.argv = [sys.argv[0], *argv[2:]]
             preview()
-            return
-        if len(argv) > 1 and argv[1] == "build-release":
-            from document_vos.release import main as build
-
-            build(argv[2:])
             return
         from document_vos.diagnostics import main as diagnostics
 

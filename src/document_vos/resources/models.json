@@ -10,16 +10,16 @@
     },
     "finetuned": {
       "filename": "cutie-document.pth",
-      "url": "https://github.com/Misha-m-st/misis2026f-24-cv-4-makarov-m-a/releases/download/document-vos-0.1/cutie-document.pth",
       "bytes": 140429018,
-      "sha256": "7c5f83b1b2388ae23d1c9c588d3fd2155c657fe0bdf8b195ed2438bc99290d0a",
+      "sha256": "756df2bea4ab7393288a63195c654355f40edaa1ac9e024df2350b053bb5411d",
       "training": {
-        "status": "HISTORICAL_PROTOCOL",
-        "plan_sha256": "bcc39c8eda2bfcb9f53f9cc42bdba8e92de72ff2c5b75a7a05028be0aba034d3",
-        "result_sha256": "90156099b8c0b8a2312e84eca7ceecbd3c8bda431863226519059f6018898365",
-        "train_sha256": "548d3016ad71352b8a2b567f90545fc41c7bf73618b438dbc341082fe5049307",
-        "split_sha256": "cea65c9584b3f5f036144881cf2b61c5d55da08b83e52185adade7f1cbceda0f",
-        "recipe_sha256": "9155587e1664d1d8c14db85b267e4398a1df7b66706ee6575702c39509fc6cea"
+        "status": "COMPLETE",
+        "plan_sha256": "7ffb598e50c0e35d1d9bf8af8b76c680d0d34fca1f2ccca64cc5fb1154bcb1a5",
+        "result_sha256": "217d19547ba46cf4650d93d14e82bcbf7986d2e05efe5fc7b73ff9e5b37482ec",
+        "initial_weights_sha256": "9c05402ee36d3a356fb72715d263ba7e1ea06ad3bada48c1306491792da43023",
+        "train_sha256": "d57d96195672ab5b8947cb9f5a5988111caea7fbd322385bf0159e3d6775cbc4",
+        "split_sha256": "20cc24b6a5c354cbb8e793804631e32162b2ed9bdae0aebc67c91cbe43d3e943",
+        "recipe_sha256": "de31977f69852bdc505c76ca51ad0669761751e4bdcdc4c99d744b75840545b8"
       }
     }
   }

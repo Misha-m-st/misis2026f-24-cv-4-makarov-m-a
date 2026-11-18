@@ -1,7 +1,5 @@
 """Public workflow boundaries: portable config, tiny assets, video timing, resume safety."""
 
-import json
-import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -11,64 +9,24 @@ from PIL import Image
 from document_vos.assets import fetch
 from document_vos.cli import dispatch, parser
 from document_vos.config import load
-from document_vos.data.samples import catalog, download, manifest
-from document_vos.io import PipelineError, read_json, sha256, write_jsonl
+from document_vos.io import PipelineError, read_json, sha256
 from document_vos.runs import Run
 from document_vos.video import encode, extract
 from document_vos.videos import prepare
 
 
 @pytest.fixture
-def sample(tmp_path):
-    stage = tmp_path / "source"
-    stage.mkdir()
-    frames = []
-    for n in range(3):
-        rgb = np.full((33, 65, 3), 50 + n, dtype=np.uint8)
-        Image.fromarray(rgb).save(stage / f"{n}.png")
-        frames.append({"id": str(n), "path": f"{n}.png", "mask": "initial.png" if n == 0 else None})
-    mask = np.zeros((33, 65), dtype=np.uint8)
-    mask[3:20, 4:40] = 1
-    Image.fromarray(mask).save(stage / "initial.png")
-    write_jsonl(
-        stage / "manifest.jsonl",
-        [
-            {
-                "dataset": "smartdoc2015",
-                "video": "fixture",
-                "document": "doc",
-                "template": "type",
-                "group": "doc",
-                "frames": frames,
-                "provenance": {"validation_sample": {"id": "smartdoc2015-01"}},
-                "time_source": "unknown",
-            }
-        ],
-    )
-    archive = tmp_path / "sample.zip"
-    with zipfile.ZipFile(archive, "w") as out:
-        for file in stage.iterdir():
-            out.write(file, file.name)
-    entry = {
-        "id": "smartdoc2015-01",
-        "dataset": "smartdoc2015",
-        "sequence": "smartdoc2015/fixture",
-        "url": archive.as_uri(),
-        "bytes": archive.stat().st_size,
-        "sha256": sha256(archive),
-        "unpacked_bytes": sum(p.stat().st_size for p in stage.iterdir()),
-    }
-    cat = {"schema": "document-vos/samples-v1", "samples": [entry]}
-    file = tmp_path / "catalog.json"
-    file.write_text(json.dumps(cat))
-    return file, entry, stage
+def asset(tmp_path):
+    source = tmp_path / "asset.bin"
+    source.write_bytes(bytes(range(256)))
+    return {"url": source.as_uri(), "bytes": source.stat().st_size, "sha256": sha256(source)}
 
 
 def test_config_yaml_and_cli_have_different_path_bases(tmp_path, monkeypatch):
     folder = tmp_path / "config"
     folder.mkdir()
     config = folder / "settings.yaml"
-    config.write_text("paths:\n  results: outputs\n  videos: вход\nmodel: baseline\n")
+    config.write_text("paths:\n  results: outputs\n  videos: вход\n")
     monkeypatch.chdir(tmp_path)
     seen = {}
     monkeypatch.setattr(
@@ -84,8 +42,8 @@ def test_config_yaml_and_cli_have_different_path_bases(tmp_path, monkeypatch):
                 "CLI вход",
                 "--output",
                 "CLI result",
-                "--model",
-                "finetuned",
+                "--weights",
+                "custom.pth",
                 "--seed",
                 "0",
             ]
@@ -93,7 +51,7 @@ def test_config_yaml_and_cli_have_different_path_bases(tmp_path, monkeypatch):
     )
     assert seen["cfg"]["paths"]["videos"] == str(folder / "вход")
     assert seen["cfg"]["paths"]["results"] == str(folder / "outputs")
-    assert seen["cfg"]["model"] == "finetuned"
+    assert seen["kw"]["weights"] == tmp_path / "custom.pth"
     assert seen["kw"]["output"] == tmp_path / "CLI result"
     assert seen["kw"]["input_dir"] == tmp_path / "CLI вход"
     assert seen["kw"]["seed"] == 0
@@ -124,34 +82,8 @@ def test_invalid_settings_fail_before_any_output(tmp_path, text):
     assert list(tmp_path.iterdir()) == before
 
 
-def test_sample_plan_select_reuse_and_no_training_fallback(tmp_path, sample, monkeypatch):
-    file, entry, stage = sample
-    monkeypatch.setattr(
-        "document_vos.data.download.download_archive", lambda *a: pytest.fail("training download")
-    )
-    output = tmp_path / "samples"
-    cat = catalog(file)
-    plan = download(output, cat, "smartdoc2015", 1, plan=True)
-    assert plan["download_bytes"] == entry["bytes"] and not output.exists()
-    assert download(output, cat, "smartdoc2015", 1)["status"] == "COMPLETE"
-    assert download(output, cat, "smartdoc2015", 1)["status"] == "COMPLETE"
-    assert (output / entry["id"] / "0.png").read_bytes() == (stage / "0.png").read_bytes()
-    with pytest.raises(PipelineError):
-        download(output, cat, "smartdoc2015", 2)
-    with pytest.raises(PipelineError):
-        download(output, cat, "midv2020", 1)
-    from document_vos.data import load_manifest
-
-    rows = load_manifest(manifest(output, tmp_path / "manifest.jsonl", cat, "smartdoc2015", 1))
-    assert all(f.time_s is None for f in rows[0].frames)
-    assert sum(f.has_gt for f in rows[0].frames) == 1
-    (output / entry["id"] / "1.png").write_bytes(b"corrupt")
-    with pytest.raises(PipelineError, match="Повреждён"):
-        download(output, cat, "smartdoc2015", 1)
-
-
-def test_asset_resume_and_corruption_preserve_evidence(tmp_path, sample):
-    _, entry, _ = sample
+def test_asset_resume_and_corruption_preserve_evidence(tmp_path, asset):
+    entry = asset
     target = tmp_path / "downloaded.zip"
     data = Path(entry["url"].removeprefix("file://")).read_bytes()
     target.with_suffix(".zip.part").write_bytes(data[:31])
@@ -161,29 +93,6 @@ def test_asset_resume_and_corruption_preserve_evidence(tmp_path, sample):
     with pytest.raises(PipelineError, match="Повреждён"):
         fetch(entry, target)
     assert target.read_bytes() == b"bad"
-
-
-@pytest.mark.parametrize("name", ["../outside", "/tmp/outside", "C:/outside", "link"])
-def test_bad_sample_archive_is_not_admitted(tmp_path, sample, name):
-    _, entry, _ = sample
-    archive = tmp_path / "bad.zip"
-    with zipfile.ZipFile(archive, "w") as out:
-        info = zipfile.ZipInfo(name)
-        if name == "link":
-            info.external_attr = 0o120777 << 16
-        out.writestr(info, b"bad")
-    entry = {
-        **entry,
-        "url": archive.as_uri(),
-        "sha256": sha256(archive),
-        "bytes": archive.stat().st_size,
-        "unpacked_bytes": 3,
-    }
-    from document_vos.data.samples import unpack
-
-    with pytest.raises(PipelineError):
-        unpack(archive, tmp_path / "extracted", entry)
-    assert not (tmp_path / "extracted").exists()
 
 
 def test_pyav_vfr_unicode_odd_dimensions_no_external_binaries(tmp_path, monkeypatch):
@@ -322,7 +231,7 @@ def test_recipe_assignment_is_portable_and_checks_source_pixels(tmp_path, sequen
         }
         for n, s in enumerate(sequences)
     ]
-    recipe = {"sequences": entries}
+    recipe = {"sequences": entries, "audit": {}}
     monkeypatch.setattr("document_vos.data.recipe.published", lambda: recipe)
     moved = tmp_path / "relocated"
     moved.mkdir()
@@ -339,18 +248,24 @@ def test_recipe_assignment_is_portable_and_checks_source_pixels(tmp_path, sequen
         copies.append(replace(seq, frames=frames))
     manifest = moved / "manifest.jsonl"
     save_manifest(manifest, copies)
-    assert split(manifest, moved / "split")["counts"] == {"train": 5, "validation": 1}
+    meta = split(manifest, moved / "split")
+    assert meta["counts"] == {"train": 5, "validation": 1}
+    from document_vos.data.recipe import verify_assignment
+
+    verify_assignment(copies[1:], copies[:1], meta["leakage_audit"])
+    with pytest.raises(PipelineError, match="Состав train"):
+        verify_assignment(copies[:-1], copies[-1:], meta["leakage_audit"])
     Image.new("RGB", (48, 32), "red").save(copies[1].frames[0].path)
     with pytest.raises(PipelineError, match="Изменились"):
         split(manifest, moved / "changed")
     assert not (moved / "changed").exists()
 
 
-def test_http_range_requires_server_confirmation(tmp_path, sample):
+def test_http_range_requires_server_confirmation(tmp_path, asset):
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-    _, entry, _ = sample
+    entry = asset
     payload = Path(entry["url"].removeprefix("file://")).read_bytes()
     observed = []
 
@@ -419,26 +334,3 @@ def test_normalization_respects_custom_raw_directory(tmp_path, monkeypatch):
     assert result["midv2020"] == tmp_path / "custom source/midv2020/clips"
     assert (result["midv2020"] / "images/a.png").read_bytes() == b"raw"
     assert not (tmp_path / "raw").exists()
-
-
-@pytest.mark.parametrize("presentation", ["original", "color_copy", "gray_copy"])
-def test_release_sample_roundtrip_retains_dlc_admission_metadata(tmp_path, sequences, presentation):
-    from dataclasses import replace
-
-    from document_vos.data import load_manifest
-    from document_vos.release import sample_asset
-
-    seq = replace(sequences[0], dataset="dlc2021", provenance={"presentation": presentation})
-    release = tmp_path / "release"
-    release.mkdir()
-    entry = sample_asset(seq, release, "dlc2021-01", {"test": "synthetic recipe"})
-    entry["url"] = (release / "dlc2021-01.zip").as_uri()
-    cat = {"schema": "document-vos/samples-v1", "samples": [entry]}
-    download(tmp_path / "downloaded", cat, "dlc2021", 1)
-    target = tmp_path / "downloaded/dlc2021-01"
-    rows = load_manifest(target / "manifest.jsonl")
-    assert rows[0].provenance["presentation"] == presentation
-    assert len(rows[0].frames) == len(seq.frames)
-    assert sum(f.has_gt for f in rows[0].frames) == 1
-    assert Path(rows[0].frames[0].path).read_bytes() == Path(seq.frames[0].path).read_bytes()
-    assert not list(target.rglob("training-export"))

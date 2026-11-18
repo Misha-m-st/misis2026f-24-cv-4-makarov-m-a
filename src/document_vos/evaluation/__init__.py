@@ -37,22 +37,22 @@ def aggregate(rows: list[dict], videos: list[dict]) -> dict:
         if v["evaluated_frames"]:
             datasets[v["dataset"]].append(v)
     by_dataset = {d: means(v) for d, v in sorted(datasets.items())}
-    nonempty = [r for r in rows if r["nonempty_gt"]]
-    n_videos = []
-    for v in videos:
-        selected = [r for r in nonempty if r["video"] == v["video"]]
-        if selected:
-            n_videos.append({"dataset": v["dataset"], **means(selected)})
+    nonempty_by_video = defaultdict(list)
+    for row in rows:
+        if row["nonempty_gt"]:
+            nonempty_by_video[row["video"]].append(row)
     n_datasets = defaultdict(list)
-    for v in n_videos:
-        n_datasets[v["dataset"]].append(v)
+    for video in videos:
+        frames = nonempty_by_video.get(video["video"])
+        if frames:
+            n_datasets[video["dataset"]].append(means(frames))
     return {
         "primary_equal_datasets": means(list(by_dataset.values())),
         "by_dataset": by_dataset,
         "equal_all_videos": means([v for v in videos if v["evaluated_frames"]]),
         "all_frames": means(rows),
         "nonempty_gt_primary": means([means(v) for v in n_datasets.values()]),
-        "nonempty_gt_frames": len(nonempty),
+        "nonempty_gt_frames": sum(map(len, nonempty_by_video.values())),
         "decay_equal_datasets": means(
             [means(v, ["J_decay", "F_decay", "BIoU_decay"]) for v in datasets.values()],
             ["J_decay", "F_decay", "BIoU_decay"],
@@ -155,11 +155,7 @@ def _evaluate_video(task: tuple[Sequence, dict, dict | None, Path]) -> tuple:
             r["BIoU"] - previous["BIoU"] if previous and previous["index"] == i - 1 else None
         )
         video_rows.append(r)
-    adjacent = [
-        b["JF"] - a["JF"]
-        for a, b in zip(video_rows, video_rows[1:])
-        if b["index"] == a["index"] + 1
-    ]
+    adjacent = [r["JF_adjacent_change"] for r in video_rows if r["JF_adjacent_change"] is not None]
     v = {
         "dataset": seq.dataset,
         "video": seq.key,

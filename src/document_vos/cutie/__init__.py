@@ -8,29 +8,11 @@ import numpy as np
 from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
 
+from document_vos.config import DEFAULTS
 from document_vos.io import PipelineError
 
+INFERENCE_DEFAULTS = DEFAULTS["inference"]
 CUTIE_REVISION = "ec5cdd4cf16f75c73ad785a2f96fb97dbad4125a"
-INFERENCE_DEFAULTS = {
-    "amp": True,
-    "flip_aug": False,
-    "max_internal_size": 480,
-    "use_long_term": True,
-    "mem_every": 5,
-    "max_mem_frames": 5,
-    "top_k": 30,
-    "stagger_updates": 5,
-    "chunk_size": -1,
-    "save_aux": False,
-    "long_term": {
-        "count_usage": True,
-        "max_mem_frames": 10,
-        "min_mem_frames": 5,
-        "num_prototypes": 128,
-        "max_num_tokens": 10000,
-        "buffer_tokens": 2000,
-    },
-}
 
 
 def check_checkout(root: Path) -> Path:
